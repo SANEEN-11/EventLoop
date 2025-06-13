@@ -11,7 +11,7 @@ class LoginAPI(Resource):
         data = request.get_json()
         name = data.get('name')
         password = data.get('password')
-            
+
         if not name or not password:
             return ({'error': 'name and password are required'}), 400
     
@@ -21,21 +21,12 @@ class LoginAPI(Resource):
             result = cursor.fetchone()
             cursor.close()
 
-            print(result)
-            print(result[0])
-            print(result[1])
-
-    
             if result:
-
                 return {'message': 'Login successful!', 'email': result[1]}, 200
-
             else:
-
                 return {'error': 'Invalid credentials'}, 401
  
         except Exception as e:
-
             return {'error': str(e)}, 500
 
 class LogoutAPI(Resource):
