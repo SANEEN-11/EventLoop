@@ -35,8 +35,26 @@ class LogoutAPI(Resource):
 
 class ViewProfileAPI(Resource):
     def get(self):
-        return {"profile": "User profile details"}, 200
+        user_id = request.args.get('user_id',)
 
+        
+        try:
+            conn=psycopg2.connect(**DB_CONFIG)
+            cursor=conn.cursor()
+            cursor.execute("SELECT user_id,name,email,phone_number,gender,location FROM users WHERE user_id=%s",(user_id,))
+            user=cursor.fetchone()
+            
+            if user:
+                columns = [desc[0] for desc in cursor.description]
+                user_dict = dict(zip(columns, user))
+                return (user_dict), 200
+            else:
+                return {"message": "User not found"}, 404
+
+        except Exception as e:
+            return {"status": "fail", "message": str(e)}, 500
+
+            
 class EditProfileAPI(Resource):
     def put(self):
         return {"message": "Profile updated successfully"}, 200
