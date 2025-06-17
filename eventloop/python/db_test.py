@@ -1,6 +1,7 @@
 import psycopg2
 from config import DB_CONFIG
 
+#Test Line
 try:
     conn = psycopg2.connect(**DB_CONFIG)
     cursor = conn.cursor()
