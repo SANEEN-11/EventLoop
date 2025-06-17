@@ -41,7 +41,7 @@ class ViewProfileAPI(Resource):
         try:
             conn=psycopg2.connect(**DB_CONFIG)
             cursor=conn.cursor()
-            cursor.execute("SELECT user_id,name,email,phone_number,gender,location FROM users WHERE user_id=%s",(user_id,))
+            cursor.execute("SELECT user_id,name,email,role FROM users WHERE user_id=%s",(user_id,))
             user=cursor.fetchone()
             
             if user:
@@ -62,3 +62,11 @@ class EditProfileAPI(Resource):
 class DeleteProfileAPI(Resource):
     def delete(self):
         return {"message": "Profile deleted successfully"}, 200
+
+class ViewEventsAPI(Resource):
+    def get(self):
+        return {"events": []}, 200
+    
+class ListEventDetails(Resource):
+    def get(self):
+        return {"eventsdetails": []}, 200

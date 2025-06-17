@@ -1,18 +1,19 @@
 from flask_restful import Resource
-from flask import request
+import psycopg2
+from config import DB_CONFIG
+from flask import Flask, request
 
-class SignupAPI(Resource):
+class RegisterStudentAPI(Resource):
     def post(self):
-        return {"message": "Student signed up successfully"}, 201
+        student_data = request.get_json()
+        return {
+            "message": "Student registered successfully",
+            "student": student_data
+        }, 201
 
-class ViewEventsAPI(Resource):
-    def get(self):
-        return {"events": []}, 200
 
-class GetEventDetailsAPI(Resource):
-    def get(self):
-        event_id = request.args.get('event_id')
-        return {"event_id": event_id, "details": "Event details"}, 200
+
+
 
 class RegisterEventAPI(Resource):
     def post(self):
@@ -21,3 +22,35 @@ class RegisterEventAPI(Resource):
 class RegdUpcomingEventsAPI(Resource):
     def get(self):
         return {"upcoming_events": []}, 200
+    
+class ShowPastEventsAPI(Resource):
+    def get(self):
+        return {"past_events": []}, 200
+    
+class UnregdEventsAPI(Resource):
+    def get(self):
+        return {"unregistered_events": []}, 200
+
+class EditStudentAPI(Resource):
+    def put(self):
+        return {
+            "message": f"Student updated successfully",
+            "updated_fields": "updated_data"
+        }, 200
+    
+class ViewContactAPI(Resource):
+    def get(self):
+        event_id = request.args.get('event_id')
+        return {
+            "event_id": event_id,
+            "organizer_contact": {
+                "name": "Organizer Name",
+                "email": "organizer@example.com",
+                "phone": "1234567890"
+            }
+        }, 200
+
+
+
+
+
