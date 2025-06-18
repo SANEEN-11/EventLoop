@@ -64,7 +64,60 @@ class RegisterStudentAPI(Resource):
 
 class RegisterEventAPI(Resource):
     def post(self):
-        return {"message": "Registered for event"}, 201
+        data = request.get_json()
+        student_id = data.get('student_id')
+        event_id = data.get('event_id')
+
+        if not student_id or not event_id:
+            return {'error': 'student_id and event_id are required'}, 400
+
+        conn = None
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            # Check if already registered
+            cursor.execute("""
+                SELECT registration_id FROM registration
+                WHERE student_id = %s AND event_id = %s AND status = 'active'
+            """, (student_id, event_id))
+            existing = cursor.fetchone()
+            if existing:
+                return {'message': 'Already registered for this event'}, 200
+
+            # Register the student
+            cursor.execute("""
+                INSERT INTO registration (student_id, event_id, status)
+                VALUES (%s, %s, 'active')
+                RETURNING registration_id
+            """, (student_id, event_id))
+            registration_id = cursor.fetchone()[0]
+
+            # Decrease available slots in event table
+            cursor.execute("""
+                UPDATE event SET slots = slots - 1
+                WHERE event_id = %s AND slots > 0
+            """, (event_id,))
+            if cursor.rowcount == 0:
+                conn.rollback()
+                return {'error': 'No available slots'}, 400
+
+            conn.commit()
+
+            return {
+                'message': 'Registration successful',
+                'registration_id': registration_id
+            }, 200
+
+        except Exception as e:
+            if conn:
+                conn.rollback()
+            return {'error': f'Registration failed: {str(e)}'}, 500
+
+        finally:
+            if conn:
+                conn.close()
+
 
 class RegdUpcomingEventsAPI(Resource):
     def get(self):
