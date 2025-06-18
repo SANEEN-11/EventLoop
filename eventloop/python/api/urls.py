@@ -18,7 +18,7 @@ def initialize_routes(api):
     api.add_resource(RegdUpcomingEventsAPI, '/regdupcomingevents')
     api.add_resource(ShowPastEventsAPI, '/showpastevents')
     api.add_resource(UnregdEventsAPI, '/unregevents') #Unregistered events 
-    api.add_resource(EditStudentAPI, '/editstudent') #Edit student 
+    api.add_resource(EditStudentAPI, '/editstudent/<int:user_id>') #Edit student 
     api.add_resource(RegisterStudentAPI, '/registerstudent') #Student signup
     api.add_resource(ViewContactAPI, '/viewcontact') #view contact of event organizer
     

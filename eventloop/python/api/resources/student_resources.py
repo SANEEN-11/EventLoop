@@ -79,11 +79,56 @@ class UnregdEventsAPI(Resource):
         return {"unregistered_events": []}, 200
 
 class EditStudentAPI(Resource):
-    def put(self):
-        return {
-            "message": f"Student updated successfully",
-            "updated_fields": "updated_data"
-        }, 200
+    def put(self, user_id):
+        conn = psycopg2.connect(**DB_CONFIG)
+        cursor = conn.cursor()
+
+        data = request.get_json()
+
+        name = data.get('name')
+        email = data.get('email')
+        password = data.get('password')
+        phone = data.get('phone')
+        address = data.get('address')
+        gender = data.get('gender')
+        city = data.get('city')
+        state = data.get('state')
+        pincode = data.get('pincode')
+
+        if not user_id:
+            return {'error': 'Student ID is required'}, 400
+
+        cursor.execute("SELECT * FROM student WHERE student_id = %s", (user_id,))
+        student = cursor.fetchone()
+
+        if not student:
+            return {'error': 'Student not found'}, 404
+
+        cursor.execute("""
+            UPDATE student SET
+                phone = %s,
+                address = %s,
+                gender = %s,
+                city = %s,
+                state = %s,
+                pincode = %s
+            WHERE student_id = %s
+        """, (phone, address, gender, city, state, pincode, user_id))
+
+        cursor.execute("""
+            UPDATE users SET
+                name = %s,
+                email = %s,
+                password = %s
+            WHERE reference_id = %s AND role = 'student'
+        """, (name, email, password, user_id))
+
+        conn.commit()
+        cursor.close()
+        conn.close()
+
+        return {'message': 'Student updated successfully'}, 200
+
     
 class ViewContactAPI(Resource):
     def get(self):
