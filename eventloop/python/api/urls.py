@@ -26,7 +26,7 @@ def initialize_routes(api):
     api.add_resource(CreateEventAPI, '/createevent')
     api.add_resource(CollegeDashboardAPI, '/collegedashboard/<int:user_id>')
     api.add_resource(EditCollegeAdminAPI, '/editcollegeadmin/<int:user_id>')#edit event
-  
+    api.add_resource(CollegeAdminViewEventsAPI, '/collegeadminviewevents/<int:college_id>') #view events of college
     api.add_resource(AdminDeleteEventsAPI, '/admindeleteevents/<int:event_id>')      #delete event
     api.add_resource(RegisterCollegeAdmin, '/registercollegeadmin') #register college admin
 

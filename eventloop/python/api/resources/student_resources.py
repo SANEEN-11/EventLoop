@@ -174,7 +174,7 @@ class ShowPastEventsAPI(Resource):
             today=datetime.now()
             
             cursor.execute("""
-                SELECT e.event_id, e.title, e.start_datetime, e.end_datetime, e.poster_url
+                SELECT e.event_id, e.title, e.start_datetime, e.end_datetime, e.tags,e.created_by
                 FROM registration r
                 JOIN event e ON r.event_id = e.event_id
                 WHERE r.student_id = %s AND e.end_datetime < %s
@@ -189,7 +189,8 @@ class ShowPastEventsAPI(Resource):
                     "title": row[1],
                     "start_datetime": str(row[2]),
                     "end_datetime": str(row[3]),
-                    "poster_url": row[4]
+                    "tags": row[4],
+                    "created_by": row[5]
                 } for row in rows
             ]
 

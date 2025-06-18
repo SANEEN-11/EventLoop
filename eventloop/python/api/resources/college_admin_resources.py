@@ -263,80 +263,45 @@ class EditCollegeAdminAPI(Resource):
             if conn:
                 conn.close()
 
-class ViewCollegeAdminAPI(Resource):
-
-    def get(self, user_id):
-        if not user_id:
-            return {'error': 'User ID is required'}, 400
-
-        conn = psycopg2.connect(**DB_CONFIG)
-        cursor = conn.cursor(cursor_factory=psycopg2.extras.DictCursor)
+class CollegeAdminViewEventsAPI(Resource):
+    def get(self, college_id):
+        if not college_id:
+            return {'error': 'College ID is required'}, 400
 
         try:
-            # Check if user exists and is a college admin
-            cursor.execute("SELECT * FROM users WHERE user_id = %s", (user_id,))
-            user = cursor.fetchone()
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
 
-            if not user or user['role'] != 'college_admin':
-                return {'error': 'Unauthorized access'}, 403
-
-            # Get college admin details
-            cursor.execute("SELECT * FROM college_admin WHERE admin_id = %s", (user['reference_id'],))
-            admin = cursor.fetchone()
-
-            if not admin:
-                return {'error': 'College admin not found'}, 404
-
-            # Fetch all events created by this admin
+            # Get all events for the given college_id
             cursor.execute("""
-                SELECT event_id, title, start_datetime, status
+                SELECT event_id, title, start_datetime, end_datetime,
+                       description, slots, status
                 FROM event
-                WHERE created_by = %s
-                ORDER BY start_datetime DESC
-            """, (user_id,))
-            all_events = cursor.fetchall()
+                WHERE college_id = %s
+                ORDER BY start_datetime ASC
+            """, (college_id,))
+            events = cursor.fetchall()
 
-            # Prepare response data
-            from datetime import datetime
-            now = datetime.now()
-            total_events = len(all_events)
-            upcoming_events = 0
-            past_events = 0
-
-            event_list = []
-            for event in all_events:
-                event_id = event['event_id']
-                title = event['title']
-                date = event['start_datetime'].strftime('%d/%m/%Y')
-                status = event['status']
-
-                if status == 'accepted':
-                    if event['start_datetime'] > now:
-                        upcoming_events += 1
-                    else:
-                        past_events += 1
-
-                event_list.append({
-                    'event_id': event_id,
-                    'title': title,
-                    'date': date,
-                    'status': status
+            result = []
+            for e in events:
+                result.append({
+                    'event_id': e[0],
+                    'title': e[1],
+                    'start_datetime': e[2].isoformat(),
+                    'end_datetime': e[3].isoformat(),
+                    'description': e[4],
+                    'slots': e[5],
+                    'status': e[6]
                 })
 
-            return {
-                'college_id': admin['college_id'],
-                'total_events': total_events,
-                'upcoming_events': upcoming_events,
-                'past_events': past_events,
-                'events': event_list
-            }, 200
+            return {'events': result}, 200
 
         except Exception as e:
-            return {'error': f'Internal server error: {str(e)}'}, 500
+            return {'error': f'Failed to fetch events: {str(e)}'}, 500
 
         finally:
-            cursor.close()
-            conn.close()
+            if conn:
+                conn.close()
 
 
 class RegisterCollegeAdmin(Resource):
@@ -405,3 +370,4 @@ class RegisterCollegeAdmin(Resource):
         finally:
             if conn:
                 conn.close()
+
