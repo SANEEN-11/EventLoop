@@ -120,8 +120,51 @@ class RegisterEventAPI(Resource):
 
 
 class RegdUpcomingEventsAPI(Resource):
-    def get(self):
-        return {"upcoming_events": []}, 200
+    def get(self, student_id):
+        if not student_id:
+            return {'error': 'Student ID is required'}, 400
+        conn = None
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            # Step 1: Get student_id from user_id
+           
+
+            # Step 2: Get today's date
+            today = datetime.now()
+
+            # Step 3: Fetch upcoming registered events
+            cursor.execute("""
+                SELECT e.title, e.start_datetime, e.end_datetime, e.slots, e.status
+                FROM registration r
+                JOIN event e ON r.event_id = e.event_id
+                WHERE r.student_id = %s AND e.start_datetime >= %s
+                ORDER BY e.start_datetime
+            """, (student_id, today))
+
+            events = cursor.fetchall()
+            cursor.close()
+
+            result = []
+            for row in events:
+                result.append({
+                    'title': row[0],
+                    'start_datetime': row[1].isoformat(),
+                    'end_datetime': row[2].isoformat(),
+                    'slots': row[3],
+                    'status': row[4]
+                })
+
+            return {'upcoming_events': result}, 200
+
+        except Exception as e:
+            return {'error': f'Failed to fetch events: {str(e)}'}, 500
+
+        finally:
+            if conn:
+                conn.close()
+
     
 class ShowPastEventsAPI(Resource):
     def get(self):
