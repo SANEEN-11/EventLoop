@@ -290,3 +290,4 @@ class RegisterCollegeAdmin(Resource):
         finally:
             if conn:
                 conn.close()
+
