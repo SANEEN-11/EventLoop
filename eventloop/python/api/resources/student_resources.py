@@ -149,12 +149,9 @@ class RegdUpcomingEventsAPI(Resource):
             result = []
             for row in events:
                 result.append({
-                    'title': row[0],
-                    'start_datetime': row[1].isoformat(),
-                    'end_datetime': row[2].isoformat(),
-                    'slots': row[3],
-                    'status': row[4]
-                })
+                    'event_id': row[0],
+                    'poster_url':row[1]   
+            })
 
             return {'upcoming_events': result}, 200
 
@@ -206,7 +203,7 @@ class ShowPastEventsAPI(Resource):
       
     
 class UnregdEventsAPI(Resource):
-    def get(self):
+    def post(self):
         data = request.get_json()
         student_id = data.get('student_id')
         event_id = data.get('event_id')
@@ -219,7 +216,6 @@ class UnregdEventsAPI(Resource):
             conn = psycopg2.connect(**DB_CONFIG)
             cursor = conn.cursor()
 
-            # Step 1: Check if registration exists and is active
             cursor.execute("""
                 SELECT registration_id FROM registration
                 WHERE student_id = %s AND event_id = %s AND status = 'active'
@@ -231,23 +227,22 @@ class UnregdEventsAPI(Resource):
 
             registration_id = reg[0]
 
-            # Step 2: Mark the registration inactive
             cursor.execute("""
                 UPDATE registration
                 SET status = 'inactive'
                 WHERE registration_id = %s
             """, (registration_id,))
 
-            # Step 3: Increase the event slot by 1
             cursor.execute("""
-                UPDATE events
+                UPDATE event
                 SET slots = slots + 1
                 WHERE event_id = %s
             """, (event_id,))
 
             conn.commit()
 
-            return {'message': 'Unregistration successful'}, 200
+            return {'message': 'Unregistration successful',
+                    'registration_id':registration_id}, 200
 
         except Exception as e:
             if conn:
@@ -260,11 +255,56 @@ class UnregdEventsAPI(Resource):
 
 
 class EditStudentAPI(Resource):
-    def put(self):
-        return {
-            "message": f"Student updated successfully",
-            "updated_fields": "updated_data"
-        }, 200
+    def put(self, user_id):
+        conn = psycopg2.connect(**DB_CONFIG)
+        cursor = conn.cursor()
+
+        data = request.get_json()
+
+        name = data.get('name')
+        email = data.get('email')
+        password = data.get('password')
+        phone = data.get('phone')
+        address = data.get('address')
+        gender = data.get('gender')
+        city = data.get('city')
+        state = data.get('state')
+        pincode = data.get('pincode')
+
+        if not user_id:
+            return {'error': 'Student ID is required'}, 400
+
+        cursor.execute("SELECT * FROM student WHERE student_id = %s", (user_id,))
+        student = cursor.fetchone()
+
+        if not student:
+            return {'error': 'Student not found'}, 404
+
+        cursor.execute("""
+            UPDATE student SET
+                phone = %s,
+                address = %s,
+                gender = %s,
+                city = %s,
+                state = %s,
+                pincode = %s
+            WHERE student_id = %s
+        """, (phone, address, gender, city, state, pincode, user_id))
+
+        cursor.execute("""
+            UPDATE users SET
+                name = %s,
+                email = %s,
+                password = %s
+            WHERE reference_id = %s AND role = 'student'
+        """, (name, email, password, user_id))
+
+        conn.commit()
+        cursor.close()
+        conn.close()
+
+        return {'message': 'Student updated successfully'}, 200
+
     
 class ViewContactAPI(Resource):
     def get(self, event_id):
