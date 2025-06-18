@@ -7,27 +7,64 @@ class LoginAPI(Resource):
     def post(self):
         conn = psycopg2.connect(**DB_CONFIG)
         cursor = conn.cursor()
-
-        data = request.get_json()
-        name = data.get('name')
-        password = data.get('password')
-
-        if not name or not password:
-            return ({'error': 'name and password are required'}), 400
-    
-        try:
-            cursor.execute(
-                "SELECT location, email FROM users WHERE name = %s AND password = %s", (name, password))
-            result = cursor.fetchone()
-            cursor.close()
-
-            if result:
-                return {'message': 'Login successful!', 'email': result[1]}, 200
-            else:
-                return {'error': 'Invalid credentials'}, 401
  
-        except Exception as e:
-            return {'error': str(e)}, 500
+        # Get the data sent from the frontend in JSON format
+        data = request.get_json()
+ 
+        # Extract email and password
+        email = data.get('email')
+        password = data.get('password')
+ 
+        if not email or not password:
+            return {'error': 'Email and password required'}, 400
+ 
+        # Fetch user by email
+        cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
+        user = cursor.fetchone()
+ 
+        if not user:
+            return {'error': 'Invalid credentials'}, 401
+ 
+        # Check account status (assumes status is at index 6)
+        if user[6] == 'inactive':
+            return {'error': 'Account is inactive'}, 403
+ 
+        role = user[4]           # Role from users table (e.g., student or college_admin)
+        reference_id = user[5]   # Reference ID that maps to student_id or admin_id
+ 
+        # If role is student
+        if role == 'student':
+            cursor.execute("SELECT student_id FROM student WHERE student_id = %s", (reference_id,))
+            result = cursor.fetchone()
+            student_id = result[0] if result else None
+            print(result[0])
+ 
+            conn.close()
+            return {
+                'message': 'Login successful',
+                'role': role,
+                'user_id': user[0],
+                'student_id': student_id
+            }, 200
+ 
+        # If role is college admin
+        elif role == 'college_admin':
+            cursor.execute("SELECT college_id FROM college_admin WHERE admin_id = %s", (reference_id,))
+            result = cursor.fetchone()
+            college_id = result[0] if result else None
+            print(result[0])
+ 
+            conn.close()
+            return {
+                'message': 'Login successful',
+                'role': role,
+                'user_id': user[0],
+                'college_id': college_id,
+            }, 200
+ 
+        # If role is neither student nor college_admin
+        conn.close()
+        return {'error': 'Unknown role'}, 400
 
 class LogoutAPI(Resource):
     def post(self):
