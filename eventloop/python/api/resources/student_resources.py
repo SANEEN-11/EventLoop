@@ -2,18 +2,65 @@ from flask_restful import Resource
 import psycopg2
 from config import DB_CONFIG
 from flask import Flask, request
+from datetime import datetime
 
 class RegisterStudentAPI(Resource):
     def post(self):
-        student_data = request.get_json()
-        return {
-            "message": "Student registered successfully",
-            "student": student_data
-        }, 201
+        data = request.get_json()
 
+        # Extract fields
+        name = data.get('name')
+        email = data.get('email')
+        password = data.get('password')
+        role = data.get('role')
+        phone = data.get('phone')
+        address = data.get('address')
+        gender = data.get('gender')
+        city = data.get('city')
+        state = data.get('state')  # fixed the missing key
+        pincode = data.get('pincode')
 
+        # Validate required fields
+        if not all([name, email, password]):
+            return {'error': 'name, email, and password are required'}, 400
 
+        created_at = datetime.now()
+        status = 'active'
 
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            # Check for existing email
+            cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
+            if cursor.fetchone():
+                return {'error': 'Email already registered'}, 409
+
+            # Insert into student table
+            cursor.execute("""
+                INSERT INTO student (phone, address, gender, city, state, pincode)
+                VALUES (%s, %s, %s, %s, %s, %s) RETURNING student_id
+            """, (phone, address, gender, city, state, pincode))
+
+            student_id = cursor.fetchone()[0]  # reference_id for users table
+
+            # Insert into users table
+            cursor.execute("""
+                INSERT INTO users (name, email, password, role, reference_id, status, created_at)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+            """, (name, email, password, role, student_id, status, created_at))
+
+            conn.commit()
+            return {'message': 'Student signed up successfully'}, 201
+
+        except Exception as e:
+            return {'error': str(e)}, 500
+
+        finally:
+            if cursor:
+                cursor.close()
+            if conn:
+                conn.close()
 
 class RegisterEventAPI(Resource):
     def post(self):
