@@ -31,7 +31,7 @@ class LoginAPI(Resource):
 
 class LogoutAPI(Resource):
     def post(self):
-        return {"message": "User logged out successfully"}, 200
+        return {'message': 'Logout successful'}, 200
 
 class ViewProfileAPI(Resource):
     def get(self):
