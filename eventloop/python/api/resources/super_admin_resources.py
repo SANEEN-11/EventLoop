@@ -103,5 +103,27 @@ class DeleteAdmin_StudentsAPI(Resource):
         return {"message": "User deleted successfully"}, 200
 
 class CollegeAdminApprovalAPI(Resource):
-    def put(self):
-        return {"message": "Admin approval status updated"}, 200
+    def post(self):
+        try:
+            data = request.get_json()
+            admin_id = data.get('admin_id')
+            action = data.get('action') 
+
+            if not admin_id or action not in ['approve', 'reject']:
+                return {'error': 'Please provide admin_id and action as approve or reject'}, 400
+
+            status = 'active' if action == 'approve' else 'inactive'
+
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+           
+            cursor.execute("UPDATE college_admin SET status = %s WHERE admin_id = %s", (status, admin_id))
+            conn.commit()
+            cursor.close()
+
+            return {'message': f'College admin {admin_id} has been {status}.'}, 200
+
+        except Exception as e:
+            return {'error': str(e)}, 500
+        
