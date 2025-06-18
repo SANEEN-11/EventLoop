@@ -5,7 +5,56 @@ from flask import Flask, request
 
 class CreateEventAPI(Resource):
     def post(self):
-        return {"message": "Event created"}, 201
+        try:
+            
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            
+            data = request.get_json()
+
+            
+            required_fields = ['title', 'start_datetime', 'end_datetime', 'created_by', 'college_id']
+            for field in required_fields:
+                if not data.get(field):
+                    return {'error': f'{field} is required'}, 400
+
+           
+            title = data['title']
+            start_datetime = data['start_datetime']
+            end_datetime = data['end_datetime']
+            description = data.get('description')
+            tags = data.get('tags')           
+            slots = data.get('slots')
+            poster_url = data.get('poster_url')
+            created_by = data['created_by']
+            college_id = data['college_id']
+
+            
+            cursor.execute("""
+                INSERT INTO event (
+                    title, start_datetime, end_datetime, description,
+                    tags, slots, poster_url, created_by, college_id
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                RETURNING event_id
+            """, (
+                title, start_datetime, end_datetime, description,
+                tags, slots, poster_url, created_by, college_id
+            ))
+
+            event_id = cursor.fetchone()[0]
+            conn.commit()
+            cursor.close()
+
+            return {
+                'message': 'Event created successfully',
+                'event_id': event_id
+            }, 201
+
+        except Exception as e:
+            return {'error': str(e)}, 500
+
+ 
     
 
 class CollegeDashboardAPI(Resource):
