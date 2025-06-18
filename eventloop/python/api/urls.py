@@ -38,8 +38,7 @@ def initialize_routes(api):
     api.add_resource(DeleteCollegeAPI, '/deletecollege') #delete college api
     api.add_resource(DeleteAdmin_StudentsAPI, '/deleteadmin_students') #delete college_admin/student
     api.add_resource(CollegeAdminApprovalAPI, '/collegeadminapproval') #collegeadmin approval
-    
+    api.add_resource(BarChartViewAPI, '/barchartview') #bar chart view for super admin
     
     
 
-#bulk insert users for super admin

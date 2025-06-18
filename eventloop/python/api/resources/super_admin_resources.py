@@ -127,3 +127,51 @@ class CollegeAdminApprovalAPI(Resource):
         except Exception as e:
             return {'error': str(e)}, 500
         
+class BarChartViewAPI(Resource):
+    def get(self):
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cur = conn.cursor()
+
+            # Fetch user ages and gender
+            cur.execute("SELECT year ,gender FROM  student WHERE year BETWEEN 1 AND 4")
+            rows = cur.fetchall()
+
+            # Categorize into age groups
+            def get_year(year):
+                if year == 1:
+                    return "First Year"
+                elif year == 2:
+                    return "Second Year"
+                elif year == 3:
+                    return "Third Year"
+                elif year == 4:
+                    return "Fourth Year"
+                return None
+
+            # Initialize data
+            stats = {
+                "First Year": {"male": 0, "female": 0},
+                "Second Year": {"male": 0, "female": 0},
+                "Third Year": {"male": 0, "female": 0},
+                "Fourth Year": {"male": 0, "female": 0},
+            }
+
+            for year, gender in rows:
+                group = get_year(year)
+                if group and gender.lower() in ["male", "female"]:
+                    stats[group][gender.lower()] += 1
+
+            # Format final result for frontend
+            result = [{"year": group, "male": stats[group]["male"], "female": stats[group]["female"]} for group in stats]
+
+            return (result)
+
+        except Exception as e:
+            return {"error": str(e)}, 500
+
+        finally:
+            if conn:
+                cur.close()
+                conn.close()
+
