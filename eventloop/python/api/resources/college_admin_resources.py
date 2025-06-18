@@ -183,7 +183,46 @@ class EditCollegeAdminAPI(Resource):
             if conn:
                 conn.close()
 
-class ViewCollegeAdminAPI(Resource):from flask_restful import Resource
+class CollegeAdminViewEventsAPI(Resource):
+    def get(self, college_id):
+        if not college_id:
+            return {'error': 'College ID is required'}, 400
+
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            # Get all events for the given college_id
+            cursor.execute("""
+                SELECT event_id, title, start_datetime, end_datetime,
+                       description, slots, status
+                FROM event
+                WHERE college_id = %s
+                ORDER BY start_datetime ASC
+            """, (college_id,))
+            events = cursor.fetchall()
+
+            result = []
+            for e in events:
+                result.append({
+                    'event_id': e[0],
+                    'title': e[1],
+                    'start_datetime': e[2].isoformat(),
+                    'end_datetime': e[3].isoformat(),
+                    'description': e[4],
+                    'slots': e[5],
+                    'status': e[6]
+                })
+
+            return {'events': result}, 200
+
+        except Exception as e:
+            return {'error': f'Failed to fetch events: {str(e)}'}, 500
+
+        finally:
+            if conn:
+                conn.close()
+
 
 class RegisterCollegeAdmin(Resource):
     def post(self):
