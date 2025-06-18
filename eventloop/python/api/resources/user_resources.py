@@ -101,8 +101,55 @@ class DeleteProfileAPI(Resource):
         return {"message": "Profile deleted successfully"}, 200
 
 class ViewEventsAPI(Resource):
-    def get(self):
-        return {"events": []}, 200
+    def get(self, user_id):
+        if not user_id:
+            return {'error': 'User ID is required'}, 400
+
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            # Check role
+            cursor.execute("SELECT role FROM users WHERE user_id = %s", (user_id,))
+            user = cursor.fetchone()
+            if not user:
+                return {'error': 'User not found'}, 404
+
+            role = user[0]
+            if role not in ('student', 'superadmin'):
+                return {'error': 'Access denied'}, 403
+
+            # Get all events (no joins)
+            cursor.execute("""
+                SELECT event_id, title, start_datetime, end_datetime,
+                       description, slots, status
+                FROM event
+                ORDER BY start_datetime ASC
+            """)
+            events = cursor.fetchall()
+
+            result = []
+            for e in events:
+                result.append({
+                    'event_id': e[0],
+                    'title': e[1],
+                    'start_datetime': e[2].isoformat(),
+                    'end_datetime': e[3].isoformat(),
+                    'description': e[4],
+                    'slots': e[5],
+                    'status': e[6]
+                })
+
+            return {'events': result}, 200
+
+        except Exception as e:
+            return {'error': f'Failed to fetch events: {str(e)}'}, 500
+
+        finally:
+            if conn:
+                conn.close()
+
+       
     
 class ListEventDetails(Resource):
     def get(self):
