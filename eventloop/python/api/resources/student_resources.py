@@ -232,16 +232,61 @@ class EditStudentAPI(Resource):
         }, 200
     
 class ViewContactAPI(Resource):
-    def get(self):
-        event_id = request.args.get('event_id')
-        return {
-            "event_id": event_id,
-            "organizer_contact": {
-                "name": "Organizer Name",
-                "email": "organizer@example.com",
-                "phone": "1234567890"
-            }
-        }, 200
+    def get(self, event_id):
+        try:
+            if not event_id:
+                return {'error': 'event_id is required as query param'}, 400
+
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            
+            cursor.execute("SELECT created_by FROM event WHERE event_id = %s", (event_id,))
+            admin_result = cursor.fetchone()
+
+            if not admin_result:
+                return {'error': 'Event not found'}, 404
+
+            admin_id = admin_result[0]
+            
+
+
+            
+            cursor.execute("SELECT phone FROM college_admin WHERE admin_id = %s AND status = 'approved'", (admin_id,))
+            phone_result = cursor.fetchone()
+
+            if not phone_result:
+                return {'error': 'Admin not approved or not found'}, 404
+
+            phone = phone_result[0]
+
+            
+
+            
+            cursor.execute("""
+                SELECT email FROM users 
+                WHERE role = 'college_admin' AND reference_id = %s AND status = 'active'
+            """, (admin_id,))
+            email_result = cursor.fetchone()
+
+            
+            cursor.close()
+
+            if not email_result:
+                return {'error': 'Admin email not found'}, 404
+
+            email = email_result[0]
+            
+
+
+            return {
+                'email': email,
+                'phone': phone
+            }, 200
+
+        except Exception as e:
+            return {'error': str(e)}, 500
+
 
 
 
