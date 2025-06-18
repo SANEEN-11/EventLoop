@@ -30,7 +30,61 @@ class ListCollegeAPI(Resource):
         
 class ManageUsersAPI(Resource):
     def get(self):
-        return {"users": []}, 200
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            #Fetch Students
+            
+            cursor.execute("""
+                SELECT u.user_id, u.name, u.email, s.phone, s.city
+                FROM users u
+                JOIN student s ON u.reference_id = s.student_id
+                WHERE u.role = 'student' AND u.status = 'active'
+            """)
+            student_rows = cursor.fetchall()
+
+            students = [
+                {
+                    "user_id": row[0],
+                    "name": row[1],
+                    "email": row[2],
+                    "phone": row[3],
+                    "city": row[4]
+                } for row in student_rows
+            ]
+
+            #Fetch College Admins
+           
+            cursor.execute("""
+                SELECT u.user_id, u.name, u.email, ca.phone, ca.college_id, ca.status
+                FROM users u
+                JOIN college_admin ca ON u.reference_id = ca.admin_id
+                WHERE u.role = 'college_admin' AND u.status = 'active'
+            """)
+            admin_rows = cursor.fetchall()
+
+            college_admins = [
+                {
+                    "user_id": row[0],
+                    "name": row[1],
+                    "email": row[2],
+                    "phone": row[3],
+                    "college_id": row[4],
+                    "status": row[5]
+                } for row in admin_rows
+            ]
+
+            cursor.close()
+            return {
+                "students": students,
+                "college_admins": college_admins
+            }, 200
+
+        except Exception as e:
+            return {'error': str(e)}, 500
+
+       
     
 class SuperAdminDashboardAPI(Resource):
     def get(self):
