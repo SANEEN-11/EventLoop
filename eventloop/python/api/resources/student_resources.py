@@ -172,7 +172,57 @@ class ShowPastEventsAPI(Resource):
     
 class UnregdEventsAPI(Resource):
     def get(self):
-        return {"unregistered_events": []}, 200
+        data = request.get_json()
+        student_id = data.get('student_id')
+        event_id = data.get('event_id')
+
+        if not student_id or not event_id:
+            return {'error': 'student_id and event_id are required'}, 400
+
+        conn = None
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            # Step 1: Check if registration exists and is active
+            cursor.execute("""
+                SELECT registration_id FROM registration
+                WHERE student_id = %s AND event_id = %s AND status = 'active'
+            """, (student_id, event_id))
+            reg = cursor.fetchone()
+
+            if not reg:
+                return {'message': 'No active registration found for this event'}, 404
+
+            registration_id = reg[0]
+
+            # Step 2: Mark the registration inactive
+            cursor.execute("""
+                UPDATE registration
+                SET status = 'inactive'
+                WHERE registration_id = %s
+            """, (registration_id,))
+
+            # Step 3: Increase the event slot by 1
+            cursor.execute("""
+                UPDATE events
+                SET slots = slots + 1
+                WHERE event_id = %s
+            """, (event_id,))
+
+            conn.commit()
+
+            return {'message': 'Unregistration successful'}, 200
+
+        except Exception as e:
+            if conn:
+                conn.rollback()
+            return {'error': f'Unregistration failed: {str(e)}'}, 500
+
+        finally:
+            if conn:
+                conn.close()
+
 
 class EditStudentAPI(Resource):
     def put(self):
