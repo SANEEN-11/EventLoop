@@ -27,7 +27,7 @@ def initialize_routes(api):
     api.add_resource(CollegeDashboardAPI, '/collegedashboard')
     api.add_resource(EditCollegeAdminAPI, '/editcollegeadmin/<int:user_id>')#edit event
   
-    api.add_resource(AdminDeleteEventsAPI, '/admindeleteevents')      #delete event
+    api.add_resource(AdminDeleteEventsAPI, '/admindeleteevents/<int:event_id>')      #delete event
     api.add_resource(RegisterCollegeAdmin, '/registercollegeadmin') #register college admin
 
     4.#Superadmin-admin_resources- needs to be added

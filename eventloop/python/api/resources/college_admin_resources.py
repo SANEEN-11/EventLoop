@@ -66,14 +66,28 @@ class AdminEditEventsAPI(Resource):
         return {'message': 'Event updated successfully'}, 200
 
 class AdminDeleteEventsAPI(Resource):
-    def delete(self):
-        event_id = request.args.get('event_id')
-        return {
-            "message": f"Event {event_id} deleted successfully"
-        }, 200
+    def delete(self, event_id):
+       
+        conn = psycopg2.connect(**DB_CONFIG)
+        cursor = conn.cursor()
 
+        
+        if not event_id:
+            return {'error': 'Event ID is required'}, 400
+
+       
+        cursor.execute("SELECT * FROM event WHERE event_id = %s", (event_id,))
+        event = cursor.fetchone()
+      
+        if not event:
+            return {'error': 'Event not found'}, 404
+        
+        cursor.execute("UPDATE event SET status = 'inactive' WHERE event_id = %s", (event_id,))       
+        conn.commit()        
+        return {'message': 'Event deleted successfully'}, 200
+    
 class EditCollegeAdminAPI(Resource):
-    def put(self, user_id):  # 👈 now user_id comes directly from the URL
+    def put(self, user_id):   
         conn = None
         try:
             data = request.get_json()
