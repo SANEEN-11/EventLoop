@@ -13,13 +13,57 @@ class CollegeDashboardAPI(Resource):
         return {"metrics": "Dashboard data"}, 200
 
 class AdminEditEventsAPI(Resource):
-    def put(self):
-        event_id = request.args.get('event_id')
-        updated_data = request.get_json()
-        return {
-            "message": f"Event {event_id} updated successfully",
-            "updated_fields": updated_data
-        }, 200
+    def put(self, event_id):
+        conn = psycopg2.connect(**DB_CONFIG)
+        cursor = conn.cursor()
+        # Get the event_id from query parameters (e.g., /edit-event?event_id=123)
+       
+ 
+        # Get the updated data sent from the frontend in JSON format
+        data = request.get_json()
+ 
+        # Extract individual fields from the request data
+        title = data.get('title')                     # New title of the event
+        description = data.get('description')         # New description
+        start_datetime = data.get('start_datetime')   # New start date & time
+        end_datetime = data.get('end_datetime')       # New end date & time
+        slots = data.get('slots')                     # New number of available slots
+        poster_url = data.get('poster_url')           # New image/poster URL
+        tags = data.get('tags')                       # Updated tags (e.g., categories)
+ 
+        # Check if event_id was provided
+        if not event_id:
+            return {'error': 'Event ID is required'}, 400
+ 
+        # Check if the event with the given ID exists in the database
+        cursor.execute("SELECT * FROM event WHERE event_id = %s", (event_id,))
+        event = cursor.fetchone()
+ 
+        # If the event doesn't exist, return an error
+        if not event:
+            return {'error': 'Event not found'}, 404
+ 
+        # Update the event details with the provided data
+        cursor.execute("""
+            UPDATE event
+            SET title = %s,
+                description = %s,
+                start_datetime = %s,
+                end_datetime = %s,
+                slots = %s,
+                poster_url = %s,
+                tags = %s
+            WHERE event_id = %s
+        """, (
+            title, description, start_datetime, end_datetime,
+            slots, poster_url, tags, event_id
+        ))
+ 
+        # Save the changes to the database
+        conn.commit()
+ 
+        # Return success response
+        return {'message': 'Event updated successfully'}, 200
 
 class AdminDeleteEventsAPI(Resource):
     def delete(self):
