@@ -61,8 +61,21 @@ class LoginAPI(Resource):
                 'user_id': user[0],
                 'college_id': college_id,
             }, 200
+        elif role == 'superadmin':
+            cursor.execute("SELECT id FROM super_admin WHERE id = %s", (reference_id,))
+            result = cursor.fetchone()
+            id = result[0] if result else None
+            print(result[0])
  
-        # If role is neither student nor college_admin
+            conn.close()
+            return {
+                'message': 'Login successful',
+                'role': role,
+                'user_id': user[0],
+                'super_admin_id': id,
+            }, 200
+ 
+        # If role is neither student nor college_admin nor super_admin
         conn.close()
         return {'error': 'Unknown role'}, 400
 
