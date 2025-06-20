@@ -92,13 +92,6 @@ class ViewProfileAPI(Resource):
             return {"status": "fail", "message": str(e)}, 500
 
             
-class EditProfileAPI(Resource):
-    def put(self):
-        return {"message": "Profile updated successfully"}, 200
-
-class DeleteProfileAPI(Resource):
-    def delete(self):
-        return {"message": "Profile deleted successfully"}, 200
 
 class ViewEventsAPI(Resource):
     def get(self, user_id):
