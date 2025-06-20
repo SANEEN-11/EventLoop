@@ -135,9 +135,8 @@ class ViewEventsAPI(Resource):
                     'title': e[1],
                     'start_datetime': e[2].isoformat(),
                     'end_datetime': e[3].isoformat(),
-                    'description': e[4],
+                    'poster_url': e[4],
                     'slots': e[5],
-                    'status': e[6]
                 })
 
             return {'events': result}, 200
