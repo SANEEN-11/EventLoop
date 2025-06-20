@@ -8,8 +8,8 @@ def initialize_routes(api):
     api.add_resource(LoginAPI, '/login')
     api.add_resource(LogoutAPI, '/logout')
     api.add_resource(ViewProfileAPI, '/viewprofile')
-    api.add_resource(EditProfileAPI, '/editprofile')#TO BE REMOVED AS THIS IS GENERALISED
-    api.add_resource(DeleteProfileAPI, '/deleteprofile')
+    
+    
     api.add_resource(ViewEventsAPI, '/viewevents/<user_id>')
     api.add_resource(ListEventDetailsAPI, '/listeventdetails/<event_id>') #listeventdetails 
 

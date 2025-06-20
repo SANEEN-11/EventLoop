@@ -166,7 +166,7 @@ class DeleteCollegeAPI(Resource):
                 "UPDATE college_admin SET status = 'inactive' WHERE college_id = %s",
                 (college_id,)
             )
-            print(college_id)
+            
             # Step 4: Get all admin_ids that were just deactivated
             cursor.execute(
                 "SELECT admin_id FROM college_admin WHERE college_id = %s",
@@ -187,7 +187,7 @@ class DeleteCollegeAPI(Resource):
                 """,
                 (admin_ids,)
             )
-            print(f"{cursor.rowcount} college_admin rows updated")
+            
 
             conn.commit()
             return {
