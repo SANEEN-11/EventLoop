@@ -1,7 +1,12 @@
 from flask_restful import Resource
 import psycopg2
+import psycopg2.extras
 from config import DB_CONFIG
 from flask import Flask, request
+from datetime import datetime
+from psycopg2.extras import DictCursor
+
+
 
 class CreateEventAPI(Resource):
     def post(self):
@@ -58,8 +63,83 @@ class CreateEventAPI(Resource):
     
 
 class CollegeDashboardAPI(Resource):
-    def get(self):
-        return {"metrics": "Dashboard data"}, 200
+    def get(self, user_id):
+        if not user_id:
+            return {'error': 'User ID is required'}, 400
+
+        conn = psycopg2.connect(**DB_CONFIG)
+        cursor = conn.cursor(cursor_factory=DictCursor)
+
+        try:
+            # Check if user exists and is a college admin
+            cursor.execute("SELECT * FROM users WHERE user_id = %s", (user_id,))
+            user = cursor.fetchone()
+
+            if not user or user['role'] != 'college_admin':
+                return {'error': 'Unauthorized access'}, 403
+
+            # Get college admin details
+            cursor.execute("SELECT * FROM college_admin WHERE admin_id = %s", (user['reference_id'],))
+            admin = cursor.fetchone()
+
+            if not admin:
+                return {'error': 'College admin not found'}, 404
+
+            # Fetch all events created by this admin
+            cursor.execute("""
+                SELECT event_id, title, start_datetime, status
+                FROM event
+                WHERE created_by = %s
+                ORDER BY start_datetime DESC
+            """, (user_id,))
+            all_events = cursor.fetchall()
+
+            now = datetime.now()
+            total_events = len(all_events)
+            upcoming_events = 0
+            past_events = 0
+
+            event_list = []
+            for event in all_events:
+                event_id = event['event_id']
+                title = event['title']
+                status = event['status']
+
+                # Ensure datetime is parsed correctly
+                start_dt = event['start_datetime']
+                if isinstance(start_dt, str):
+                    start_dt = datetime.fromisoformat(start_dt)
+
+                date = start_dt.strftime('%d/%m/%Y')
+
+                
+                if start_dt > now:
+                    upcoming_events += 1
+                else:
+                    past_events += 1
+
+                event_list.append({
+                    'event_id': event_id,
+                    'title': title,
+                    'date': date,
+                    'status': status
+                })
+
+            return {
+                'college_id': admin['college_id'],
+                'total_events': total_events,
+                'upcoming_events': upcoming_events,
+                'past_events': past_events,
+                'events': event_list
+            }, 200
+
+        except Exception as e:
+            return {'error': f'Internal server error: {str(e)}'}, 500
+
+        finally:
+            cursor.close()
+            conn.close()
+
 
 class AdminEditEventsAPI(Resource):
     def put(self, event_id):

@@ -150,7 +150,7 @@ class RegdUpcomingEventsAPI(Resource):
             for row in events:
                 result.append({
                     'event_id': row[0],
-                    'poster_url':row[1]   
+                    'poster_url':row[1].isoformat(),  
             })
 
             return {'upcoming_events': result}, 200

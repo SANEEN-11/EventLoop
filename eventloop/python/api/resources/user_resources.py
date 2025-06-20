@@ -176,7 +176,7 @@ class ListEventDetails(Resource):
             return{
                 'title': events[0],
                 'start_datetime': events[1].isoformat(),
-                'end_datetime': events[2],
+                'end_datetime': events[2].isoformat(),
                 'description': events[3],
                 'slots': events[4],
                 'status': events[5]
