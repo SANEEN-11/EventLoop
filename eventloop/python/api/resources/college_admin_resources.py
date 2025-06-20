@@ -5,7 +5,10 @@ from config import DB_CONFIG
 from flask import Flask, request
 from datetime import datetime
 from psycopg2.extras import DictCursor
+from flask_cors import CORS
 
+app = Flask(__name__)
+CORS(app)
 
 
 class CreateEventAPI(Resource):
