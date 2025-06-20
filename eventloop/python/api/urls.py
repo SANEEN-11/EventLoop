@@ -42,6 +42,4 @@ def initialize_routes(api):
     api.add_resource(BarChartViewAPI, '/barchartview')
     api.add_resource(PieChartViewAPI, '/piechartview')
     
-    
 
-#bulk insert users for super admin
