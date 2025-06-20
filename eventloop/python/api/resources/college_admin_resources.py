@@ -216,6 +216,7 @@ class AdminDeleteEventsAPI(Resource):
         return {'message': 'Event deleted successfully'}, 200
     
 class EditCollegeAdminAPI(Resource):
+    
     def put(self, user_id):   
         conn = None
         cursor = None
@@ -224,26 +225,26 @@ class EditCollegeAdminAPI(Resource):
             name = data.get('name')
             password = data.get('password')
             email = data.get('email')
-            phone=data.get('phone')
+            phone = data.get('phone')
 
-            if not all([name, password, email]):
-                return {'error': 'All fields (name, password, email) are required'}, 400
+            if not all([name, password, email, phone]):
+                return {'error': 'All fields (name, password, email, phone) are required'}, 400
 
             conn = psycopg2.connect(**DB_CONFIG)
             cursor = conn.cursor()
 
-            # Step 1: Get user_id from users table using reference_id = admin_id
+            # Step 1: Get reference_id from users table using user_id
             cursor.execute(
-                "SELECT user_id FROM users WHERE reference_id = %s AND role = 'college_admin'",
-                (admin_id,)
+                "SELECT reference_id FROM users WHERE user_id = %s AND role = 'college_admin'",
+                (user_id,)
             )
             row = cursor.fetchone()
             if not row:
-                return {'error': 'No user found for this admin_id'}, 404
+                return {'error': 'No college_admin found for this user_id'}, 404
 
-            user_id = row[0]
+            reference_id = row[0]
 
-            # Step 2: Update users table with name, email, password
+            # Step 2: Update users table
             cursor.execute(
                 """
                 UPDATE users 
@@ -253,18 +254,18 @@ class EditCollegeAdminAPI(Resource):
                 (name, email, password, user_id)
             )
 
-            # Step 3: Update college_admin table password
+            # Step 3: Update college_admin table using reference_id
             cursor.execute(
                 """
                 UPDATE college_admin 
                 SET phone = %s 
                 WHERE admin_id = %s
                 """,
-                (phone, admin_id)
+                (phone, reference_id)
             )
 
             conn.commit()
-            return {'message': 'College admin user and password updated successfully'}, 200
+            return {'message': 'College admin details updated successfully'}, 200
 
         except Exception as e:
             if conn:
