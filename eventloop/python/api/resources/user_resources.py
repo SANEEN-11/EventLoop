@@ -2,6 +2,10 @@ from flask_restful import Resource
 import psycopg2
 from config import DB_CONFIG
 from flask import Flask, request
+from flask_cors import CORS
+
+app = Flask(__name__)
+CORS(app)
 
 class LoginAPI(Resource):
     def post(self):
@@ -151,7 +155,7 @@ class ViewEventsAPI(Resource):
 
        
     
-class ListEventDetails(Resource):
+class ListEventDetailsAPI(Resource):
     def get(self, event_id):
         if not event_id:
             return {'error': 'Event ID is required'}, 400   
@@ -159,35 +163,32 @@ class ListEventDetails(Resource):
         try:
             conn = psycopg2.connect(**DB_CONFIG)
             cursor = conn.cursor()
-
+ 
             cursor.execute("""
                 SELECT title, start_datetime, end_datetime, description, slots, status
                 FROM event
                 WHERE event_id = %s
             """, (event_id,))
-            
             events = cursor.fetchone()
             cursor.close()
-
+ 
             if not events:
                 return {'error': 'Event not found'}, 404
-            
 
+ 
             return{
                 'title': events[0],
                 'start_datetime': events[1].isoformat(),
-                'end_datetime': events[2],
+                'end_datetime': events[2].isoformat(),
                 'description': events[3],
                 'slots': events[4],
                 'status': events[5]
             }, 200
-            
 
+ 
         except Exception as e:
             return {'error': f'Failed to fetch event: {str(e)}'}, 500
-
+ 
         finally:
             if conn:
                 conn.close()
-
-        
