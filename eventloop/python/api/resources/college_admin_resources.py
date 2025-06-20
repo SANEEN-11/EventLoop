@@ -73,54 +73,73 @@ class AdminDeleteEventsAPI(Resource):
         }, 200
 
 class EditCollegeAdminAPI(Resource):
-    def put(self, user_id):  # 👈 now user_id comes directly from the URL
+    
+    def put(self, admin_id):
         conn = None
+        cursor = None
         try:
             data = request.get_json()
-            phone = data.get('phone')
-            status = data.get('status')
+            name = data.get('name')
+            password = data.get('password')
+            email = data.get('email')
+            phone=data.get('phone')
 
-            if not all([phone, status]):
-                return {'error': 'Both phone and status are required'}, 400
+            if not all([name, password, email]):
+                return {'error': 'All fields (name, password, email) are required'}, 400
 
             conn = psycopg2.connect(**DB_CONFIG)
             cursor = conn.cursor()
 
-            # Get reference_id from users table using user_id
+            # Step 1: Get user_id from users table using reference_id = admin_id
             cursor.execute(
-                "SELECT reference_id FROM users WHERE user_id = %s AND role = 'college_admin'",
-                (user_id,)
+                "SELECT user_id FROM users WHERE reference_id = %s AND role = 'college_admin'",
+                (admin_id,)
             )
             row = cursor.fetchone()
             if not row:
-                return {'error': 'No college_admin found for this user_id'}, 404
+                return {'error': 'No user found for this admin_id'}, 404
 
-            admin_id = row[0]
+            user_id = row[0]
 
-            # Update college_admin table
+            # Step 2: Update users table with name, email, password
             cursor.execute(
-                "UPDATE college_admin SET phone = %s, status = %s WHERE admin_id = %s",
-                (phone, status, admin_id)
+                """
+                UPDATE users 
+                SET name = %s, email = %s, password = %s 
+                WHERE user_id = %s
+                """,
+                (name, email, password, user_id)
             )
 
-            if cursor.rowcount == 0:
-                return {'error': 'Admin not found or no update made'}, 404
+            # Step 3: Update college_admin table password
+            cursor.execute(
+                """
+                UPDATE college_admin 
+                SET phone = %s 
+                WHERE admin_id = %s
+                """,
+                (phone, admin_id)
+            )
 
             conn.commit()
-            cursor.close()
-
-            return {'message': 'College admin updated successfully'}, 200
+            return {'message': 'College admin user and password updated successfully'}, 200
 
         except Exception as e:
             if conn:
                 conn.rollback()
-            return {'error': str(e)}, 500
+            return {'error': 'An internal error occurred: ' + str(e)}, 500
 
         finally:
+            if cursor:
+                cursor.close()
             if conn:
                 conn.close()
 
-class ViewCollegeAdminAPI(Resource):from flask_restful import Resource
+      
+
+class ViewCollegeAdminAPI(Resource):
+    def get(self):
+        return {"metrics": "Dashboard data"}, 200
 
 class RegisterCollegeAdmin(Resource):
     def post(self):
@@ -135,7 +154,6 @@ class RegisterCollegeAdmin(Resource):
             phone = data.get('phone')
             college_name = data.get('college_name')
 
-            print(name, email, password, phone, college_name)
             if not all([name, email, password, phone, college_name]):
                 return {'error': 'All fields are required'}, 400
 
@@ -149,7 +167,6 @@ class RegisterCollegeAdmin(Resource):
                 return {'error': 'College name not found'}, 404
 
             college_id = college_row[0]
-            print(college_id)
             # Check for duplicate email
             cursor.execute("SELECT 1 FROM users WHERE email = %s", (email,))
             if cursor.fetchone():
@@ -161,7 +178,6 @@ class RegisterCollegeAdmin(Resource):
                 (phone, college_id, 'pending')
             )
             admin_id = cursor.fetchone()[0]
-            print(admin_id)
 
             # Insert into users table
             cursor.execute("""

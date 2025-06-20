@@ -25,7 +25,7 @@ def initialize_routes(api):
     #3.collegeadmin-college_admin_resources-needs to be added
     api.add_resource(CreateEventAPI, '/createevent')
     api.add_resource(CollegeDashboardAPI, '/collegedashboard')
-    api.add_resource(EditCollegeAdminAPI, '/editcollegeadmin/<int:user_id>')#edit event
+    api.add_resource(EditCollegeAdminAPI, '/editcollegeadmin/<int:admin_id>')#edit event
   
     api.add_resource(AdminDeleteEventsAPI, '/admindeleteevents')      #delete event
     api.add_resource(RegisterCollegeAdmin, '/registercollegeadmin') #register college admin
@@ -33,7 +33,7 @@ def initialize_routes(api):
     4.#Superadmin-admin_resources- needs to be added
     api.add_resource(ListCollegeAPI, '/listcollege')
     api.add_resource(ManageUsersAPI, '/listusers')#view users classified
-    api.add_resource(SuperAdminDashboardAPI, '/superadmindashboard') #superadmin dashboard
+    api.add_resource(SuperAdminDashboardAPI, '/superadmindashboard/<int:user_id>') #superadmin dashboard
     api.add_resource(AddCollegeAPI, '/adminaddcollege') #add college api bulk or one
     api.add_resource(DeleteCollegeAPI, '/deletecollege') #delete college api
     api.add_resource(DeleteAdmin_StudentsAPI, '/deleteadmin_students') #delete college_admin/student
