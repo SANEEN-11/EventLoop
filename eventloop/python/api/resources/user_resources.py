@@ -2,6 +2,10 @@ from flask_restful import Resource
 import psycopg2
 from config import DB_CONFIG
 from flask import Flask, request
+from flask_cors import CORS
+
+app = Flask(__name__)
+CORS(app)
 
 class LoginAPI(Resource):
     def post(self):
@@ -101,9 +105,90 @@ class DeleteProfileAPI(Resource):
         return {"message": "Profile deleted successfully"}, 200
 
 class ViewEventsAPI(Resource):
-    def get(self):
-        return {"events": []}, 200
+    def get(self, user_id):
+        if not user_id:
+            return {'error': 'User ID is required'}, 400
+
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            # Check role
+            cursor.execute("SELECT role FROM users WHERE user_id = %s", (user_id,))
+            user = cursor.fetchone()
+            if not user:
+                return {'error': 'User not found'}, 404
+
+            role = user[0]
+            if role not in ('student', 'superadmin'):
+                return {'error': 'Access denied'}, 403
+
+            # Get all events (no joins)
+            cursor.execute("""
+                SELECT event_id, title, start_datetime, end_datetime,
+                       description, slots, status
+                FROM event
+                ORDER BY start_datetime ASC
+            """)
+            events = cursor.fetchall()
+
+            result = []
+            for e in events:
+                result.append({
+                    'event_id': e[0],
+                    'title': e[1],
+                    'start_datetime': e[2].isoformat(),
+                    'end_datetime': e[3].isoformat(),
+                    'description': e[4],
+                    'slots': e[5],
+                    'status': e[6]
+                })
+
+            return {'events': result}, 200
+
+        except Exception as e:
+            return {'error': f'Failed to fetch events: {str(e)}'}, 500
+
+        finally:
+            if conn:
+                conn.close()
+
+       
     
-class ListEventDetails(Resource):
-    def get(self):
-        return {"eventsdetails": []}, 200
+class ListEventDetailsAPI(Resource):
+    def get(self, event_id):
+        if not event_id:
+            return {'error': 'Event ID is required'}, 400   
+        conn = None
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+ 
+            cursor.execute("""
+                SELECT title, start_datetime, end_datetime, description, slots, status
+                FROM event
+                WHERE event_id = %s
+            """, (event_id,))
+            events = cursor.fetchone()
+            cursor.close()
+ 
+            if not events:
+                return {'error': 'Event not found'}, 404
+
+ 
+            return{
+                'title': events[0],
+                'start_datetime': events[1].isoformat(),
+                'end_datetime': events[2].isoformat(),
+                'description': events[3],
+                'slots': events[4],
+                'status': events[5]
+            }, 200
+
+ 
+        except Exception as e:
+            return {'error': f'Failed to fetch event: {str(e)}'}, 500
+ 
+        finally:
+            if conn:
+                conn.close()
