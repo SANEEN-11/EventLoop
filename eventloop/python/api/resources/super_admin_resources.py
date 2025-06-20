@@ -2,10 +2,7 @@ from flask_restful import Resource
 import psycopg2
 from config import DB_CONFIG
 from flask import Flask, request
-from flask_cors import CORS
 
-app = Flask(__name__)
-CORS(app)
 
 class ListCollegeAPI(Resource):
     def get(self):
