@@ -138,9 +138,73 @@ class AddCollegeAPI(Resource):
         return {"message": "College added successfully"}, 201
 
 class DeleteCollegeAPI(Resource):
+ 
     
  
     def delete(self):
+        conn = None
+        cursor = None
+        try:
+            # Step 1: Get college name from query parameters
+            name = request.args.get('name')
+            if not name:
+                return {'error': 'college_name is required as a query parameter'}, 400
+
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            # Step 2: Get college_id from college name
+            cursor.execute("SELECT college_id FROM college WHERE name = %s", (name,))
+            row = cursor.fetchone()
+            if not row:
+                return {'error': 'No college found with the given name'}, 404
+
+            college_id = row[0]
+
+            # Step 3: Deactivate all admins in college_admin table
+            cursor.execute(
+                "UPDATE college_admin SET status = 'inactive' WHERE college_id = %s",
+                (college_id,)
+            )
+            print(college_id)
+            # Step 4: Get all admin_ids that were just deactivated
+            cursor.execute(
+                "SELECT admin_id FROM college_admin WHERE college_id = %s",
+                (college_id,)
+            )
+            admin_rows = cursor.fetchall()
+            if not admin_rows:
+                return {'error': 'No admins found for this college_id'}, 404
+
+            admin_ids = [row[0] for row in admin_rows]
+
+            # Step 5: Deactivate corresponding users
+            cursor.execute(
+                """
+                UPDATE users
+                SET status = 'inactive'
+                WHERE reference_id = ANY(%s) AND role = 'college_admin'
+                """,
+                (admin_ids,)
+            )
+            print(f"{cursor.rowcount} college_admin rows updated")
+
+            conn.commit()
+            return {
+                'message': f'{len(admin_ids)} college_admin(s) deactivated in both tables successfully'
+            }, 200
+
+        except Exception as e:
+            if conn:
+                conn.rollback()
+            return {'error': 'An internal error occurred: ' + str(e)}, 500
+
+        finally:
+            if cursor:
+                cursor.close()
+            if conn:
+                conn.close()
+
         conn = None
         cursor = None
         try:
@@ -210,53 +274,52 @@ class DeleteAdmin_StudentsAPI(Resource):
         conn = None
         cursor = None
         try:
-            # Step 1: Get reference_id from query params
-            reference_id = request.args.get('reference_id')
-            if not reference_id:
-                return {'error': 'reference_id is required as a query parameter'}, 400
+            # Step 1: Get user_id from query parameters
+            user_id = request.args.get('user_id')
+
+            if not user_id:
+                return {'error': 'user_id is required as a query parameter'}, 400
 
             conn = psycopg2.connect(**DB_CONFIG)
             cursor = conn.cursor()
 
-            # Step 2: Fetch all roles for that reference_id
+            # Step 2: Get reference_id and role for the given user_id
             cursor.execute(
-                "SELECT DISTINCT role FROM users WHERE reference_id = %s",
-                (reference_id,)
+                "SELECT reference_id, role FROM users WHERE user_id = %s",
+                (user_id,)
             )
-            roles = cursor.fetchall()
-            if not roles:
-                return {'error': 'No user found for this reference_id'}, 404
+            result = cursor.fetchone()
+            if not result:
+                return {'error': 'User not found with given user_id'}, 404
 
-            deactivated_roles = []
+            reference_id, role = result
 
-            for role_tuple in roles:
-                role = role_tuple[0]
+            # Step 3: Deactivate the user using user_id directly (to avoid reference_id clash)
+            cursor.execute(
+                "UPDATE users SET status = 'inactive' WHERE user_id = %s",
+                (user_id,)
+            )
 
-                # Step 3: Deactivate users table entries
+            # Step 4: Deactivate in role-specific table using reference_id
+            if role == 'student':
                 cursor.execute(
-                    "UPDATE users SET status = 'inactive' WHERE reference_id = %s AND role = %s",
-                    (reference_id, role)
+                    "UPDATE registration SET status = 'inactive' WHERE student_id = %s",
+                    (reference_id,)
                 )
-
-                # Step 4: Role-specific deactivation
-                if role == 'student':
-                    cursor.execute(
-                        "UPDATE registration SET status = 'inactive' WHERE student_id = %s",
-                        (reference_id,)
-                    )
-
-                elif role == 'college_admin':
-                    cursor.execute(
-                        "UPDATE college_admin SET status = 'inactive' WHERE admin_id = %s",
-                        (reference_id,)
-                    )
-
-                deactivated_roles.append(role)
+            elif role == 'college_admin':
+                cursor.execute(
+                    "UPDATE college_admin SET status = 'inactive' WHERE admin_id = %s",
+                    (reference_id,)
+                )
+            else:
+                return {'error': f'Unsupported role: {role}'}, 400
 
             conn.commit()
             return {
                 'message': 'Deactivation successful',
-                'roles_deactivated': deactivated_roles
+                'user_id': user_id,
+                'reference_id': reference_id,
+                'role': role
             }, 200
 
         except Exception as e:
@@ -269,6 +332,7 @@ class DeleteAdmin_StudentsAPI(Resource):
                 cursor.close()
             if conn:
                 conn.close()
+ 
 
 class CollegeAdminApprovalAPI(Resource):
     def post(self):
