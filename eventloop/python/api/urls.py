@@ -35,7 +35,7 @@ def initialize_routes(api):
     api.add_resource(ListCollegeAPI, '/listcollege')
     api.add_resource(ManageUsersAPI, '/listusers')#view users classified
     api.add_resource(SuperAdminDashboardAPI, '/superadmindashboard/<int:user_id>') #superadmin dashboard
-    api.add_resource(AddCollegeAPI, '/adminaddcollege') #add college api bulk or one
+    
     api.add_resource(DeleteCollegeAPI, '/deletecollege') #delete college api
     api.add_resource(DeleteAdmin_StudentsAPI, '/deleteadmin_students') #delete college_admin/student
     api.add_resource(CollegeAdminApprovalAPI, '/collegeadminapproval') #collegeadmin approval

@@ -348,7 +348,7 @@ class CollegeAdminApprovalAPI(Resource):
 
             conn = psycopg2.connect(**DB_CONFIG)
             cursor = conn.cursor()
-
+            
            
             cursor.execute("UPDATE college_admin SET status = %s WHERE admin_id = %s", (status, admin_id))
             conn.commit()
