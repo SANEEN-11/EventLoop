@@ -9,7 +9,7 @@ class ListCollegeAPI(Resource):
             conn = psycopg2.connect(**DB_CONFIG)
             cursor = conn.cursor()
 
-            cursor.execute("SELECT college_id, name, location, created_on, status FROM college")
+            cursor.execute("SELECT college_id, name, location,  contact_email FROM college")
             rows = cursor.fetchall()
             cursor.close()
 
@@ -19,8 +19,7 @@ class ListCollegeAPI(Resource):
                     "college_id": row[0],
                     "name": row[1],
                     "location": row[2],
-                    "created_on": str(row[3]),
-                    "status": row[4]
+                    "contact_email": row[3]
                 })
 
             return {'colleges': colleges}, 200
@@ -127,3 +126,31 @@ class CollegeAdminApprovalAPI(Resource):
         except Exception as e:
             return {'error': str(e)}, 500
         
+class PieChartViewAPI(Resource):
+    def get(self):
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            # Count events by status
+            cursor.execute("""
+                SELECT 
+                    COUNT(*) FILTER (WHERE status = 'active') AS conducted,
+                    COUNT(*) FILTER (WHERE status = 'inactive') AS cancelled
+                FROM event
+            """)
+
+            result = cursor.fetchone()
+            cursor.close()
+            conn.close()
+
+            # Format the data for frontend chart
+            data = [
+                {"name": "Conducted Events", "value": result[0]},
+                {"name": "Cancelled Events", "value": result[1]}
+            ]
+
+            return data, 200
+
+        except Exception as e:
+            return {"error": str(e)}, 500

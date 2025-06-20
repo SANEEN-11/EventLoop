@@ -309,6 +309,7 @@ class EditStudentAPI(Resource):
 class ViewContactAPI(Resource):
     def get(self, event_id):
         try:
+            print("Testing!")
             if not event_id:
                 return {'error': 'event_id is required as query param'}, 400
 
@@ -318,6 +319,7 @@ class ViewContactAPI(Resource):
             
             cursor.execute("SELECT created_by FROM event WHERE event_id = %s", (event_id,))
             admin_result = cursor.fetchone()
+            print(admin_result)
 
             if not admin_result:
                 return {'error': 'Event not found'}, 404
@@ -327,7 +329,7 @@ class ViewContactAPI(Resource):
 
 
             
-            cursor.execute("SELECT phone FROM college_admin WHERE admin_id = %s AND status = 'approved'", (admin_id,))
+            cursor.execute("SELECT phone FROM college_admin WHERE admin_id = %s AND status = 'active'", (admin_id,))
             phone_result = cursor.fetchone()
 
             if not phone_result:

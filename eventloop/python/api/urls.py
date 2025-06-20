@@ -16,11 +16,11 @@ def initialize_routes(api):
     #2.Students-student_resources
     api.add_resource(RegisterEventAPI, '/registerevent')
     api.add_resource(RegdUpcomingEventsAPI, '/regdupcomingevents/<student_id>') #Registered upcoming events
-    api.add_resource(ShowPastEventsAPI, '/showpastevents')
+    api.add_resource(ShowPastEventsAPI, '/showpastevents/<student_id>')
     api.add_resource(UnregdEventsAPI, '/unregevents') #Unregistered events 
     api.add_resource(EditStudentAPI, '/editstudent/<int:user_id>') #Edit student 
     api.add_resource(RegisterStudentAPI, '/registerstudent') #Student signup
-    api.add_resource(ViewContactAPI, '/viewcontact/<event_id> ') #view contact of event organizer
+    api.add_resource(ViewContactAPI, '/viewcontact/<event_id>') #view contact of event organizer
     
     #3.collegeadmin-college_admin_resources-needs to be added
     api.add_resource(CreateEventAPI, '/createevent')
@@ -38,7 +38,7 @@ def initialize_routes(api):
     api.add_resource(DeleteCollegeAPI, '/deletecollege') #delete college api
     api.add_resource(DeleteAdmin_StudentsAPI, '/deleteadmin_students') #delete college_admin/student
     api.add_resource(CollegeAdminApprovalAPI, '/collegeadminapproval') #collegeadmin approval
-    
+    api.add_resource(PieChartViewAPI, '/piechartview') #view summary as pie chart
     
     
 
