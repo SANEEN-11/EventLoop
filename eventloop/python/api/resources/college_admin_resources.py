@@ -318,46 +318,57 @@ class CollegeAdminViewEventsAPI(Resource):
             if conn:
                 conn.close()
 
-
 class RegisterCollegeAdmin(Resource):
     def post(self):
-        
         conn = None
         try:
             data = request.get_json()
 
+            # Extract required fields
             name = data.get('name')
             email = data.get('email')
             password = data.get('password')
             phone = data.get('phone')
             college_name = data.get('college_name')
 
+            # Extract optional college fields
+            location = data.get('location', 'Unknown')
+            contact_email = data.get('contact_email', 'college@example.com')
+            contact_phone = data.get('contact_phone', '0000000000')
+
             if not all([name, email, password, phone, college_name]):
-                return {'error': 'All fields are required'}, 400
+                return {'error': 'All fields (name, email, password, phone, college_name) are required'}, 400
 
             conn = psycopg2.connect(**DB_CONFIG)
             cursor = conn.cursor()
 
-            # Get college_id from college_name
             cursor.execute("SELECT college_id FROM college WHERE name = %s", (college_name,))
             college_row = cursor.fetchone()
-            if not college_row:
-                return {'error': 'College name not found'}, 404
 
-            college_id = college_row[0]
-            # Check for duplicate email
+            if not college_row:
+                cursor.execute("""
+                    INSERT INTO college (name, location, contact_email, contact_phone)
+                    VALUES (%s, %s, %s, %s) RETURNING college_id
+                """, (
+                    college_name, location, contact_email, contact_phone
+                ))
+                college_id = cursor.fetchone()[0]
+            else:
+                college_id = college_row[0]
+
+            # Check for duplicate email in users
             cursor.execute("SELECT 1 FROM users WHERE email = %s", (email,))
             if cursor.fetchone():
                 return {'error': 'Email already registered'}, 409
 
-            # Insert into college_admin table
+            # Insert into college_admin
             cursor.execute(
                 "INSERT INTO college_admin (phone, college_id, status) VALUES (%s, %s, %s) RETURNING admin_id",
                 (phone, college_id, 'pending')
             )
             admin_id = cursor.fetchone()[0]
 
-            # Insert into users table
+            # Insert into users
             cursor.execute("""
                 INSERT INTO users (name, email, password, role, reference_id, status, created_at)
                 VALUES (%s, %s, %s, %s, %s, %s, NOW()) RETURNING user_id
@@ -370,6 +381,7 @@ class RegisterCollegeAdmin(Resource):
 
             return {
                 "message": "College admin registered successfully",
+                "college_id": college_id,
                 "admin_id": admin_id,
                 "user_id": user_id
             }, 201
@@ -382,4 +394,5 @@ class RegisterCollegeAdmin(Resource):
         finally:
             if conn:
                 conn.close()
+
 

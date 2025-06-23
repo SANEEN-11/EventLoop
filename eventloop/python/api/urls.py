@@ -8,8 +8,6 @@ def initialize_routes(api):
     api.add_resource(LoginAPI, '/login')
     api.add_resource(LogoutAPI, '/logout')
     api.add_resource(ViewProfileAPI, '/viewprofile')
-    
-    
     api.add_resource(ViewEventsAPI, '/viewevents/<user_id>')
     api.add_resource(ListEventDetailsAPI, '/listeventdetails/<event_id>') #listeventdetails 
 
@@ -35,7 +33,8 @@ def initialize_routes(api):
     api.add_resource(ListCollegeAPI, '/listcollege')
     api.add_resource(ManageUsersAPI, '/listusers')#view users classified
     api.add_resource(SuperAdminDashboardAPI, '/superadmindashboard/<int:user_id>') #superadmin dashboard
-    
+    api.add_resource(SuperAdminCreateEventAPI,'/superadmincreateevent')#superadmin create event
+    api.add_resource(SuperAdminDeleteEventAPI,'/superadmindeleteevent/<int:event_id>')#superadmin delete event
     api.add_resource(DeleteCollegeAPI, '/deletecollege') #delete college api
     api.add_resource(DeleteAdmin_StudentsAPI, '/deleteadmin_students') #delete college_admin/student
     api.add_resource(CollegeAdminApprovalAPI, '/collegeadminapproval') #collegeadmin approval
