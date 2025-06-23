@@ -9,25 +9,41 @@ class ListCollegeAPI(Resource):
         try:
             conn = psycopg2.connect(**DB_CONFIG)
             cursor = conn.cursor()
- 
-            cursor.execute("SELECT college_id, name, location,  contact_email FROM college")
+
+            cursor.execute("""
+                SELECT 
+                    c.college_id,
+                    c.name,
+                    c.location,
+                    CASE
+                        WHEN EXISTS (
+                            SELECT 1
+                            FROM college_admin ca
+                            JOIN users u ON u.reference_id = ca.admin_id
+                            WHERE ca.college_id = c.college_id AND u.role = 'college_admin' AND u.status = 'active'
+                        )
+                        THEN 'active'
+                        ELSE 'inactive'
+                    END AS status
+                FROM college c
+            """)
+
             rows = cursor.fetchall()
             cursor.close()
- 
-            colleges = []
-            for row in rows:
-                colleges.append({
+
+            colleges = [
+                {
                     "college_id": row[0],
                     "name": row[1],
                     "location": row[2],
-                    "contact_email": row[3]
-                })
- 
-            return {'colleges': colleges}, 200
- 
+                    "status": row[3]
+                } for row in rows
+            ]
+
+            return {"colleges": colleges}, 200
+
         except Exception as e:
-            return {'error': str(e)}, 500
- 
+            return {"error": str(e)}, 500
 
 
 
@@ -196,6 +212,7 @@ class AddCollegeAdminAPI(Resource):
             phone = data.get('phone')
             college_name = data.get('college_name')
             college_location = data.get('college_location')
+
 
             if not all([name, email, password, phone, college_name, college_location]):
                 return {"error": "All fields are required"}, 400
