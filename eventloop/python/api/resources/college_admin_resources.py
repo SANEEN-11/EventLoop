@@ -317,7 +317,7 @@ class CollegeAdminViewEventsAPI(Resource):
             if conn:
                 conn.close()
 
-class RegisterCollegeAdmin(Resource):
+class RegisterCollegeAdminAPI(Resource):
     def post(self):
         conn = None
         try:
