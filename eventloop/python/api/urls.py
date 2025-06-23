@@ -21,7 +21,7 @@ def initialize_routes(api):
     api.add_resource(ViewContactAPI, '/viewcontact/<event_id>') #view contact of event organizer
     
     #3.collegeadmin-college_admin_resources-needs to be added
-    api.add_resource(CreateEventAPI, '/createevent')
+    api.add_resource(CollegeAdminCreateEventAPI, '/collegeadmincreateevent')
     api.add_resource(CollegeDashboardAPI, '/collegedashboard/<int:user_id>')
     api.add_resource(EditCollegeAdminAPI, '/editcollegeadmin/<int:user_id>')
     api.add_resource(AdminEditEventsAPI,'/editevent/<int:event_id>')
