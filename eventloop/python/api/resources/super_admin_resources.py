@@ -38,10 +38,10 @@ class ManageUsersAPI(Resource):
             #Fetch Students
             
             cursor.execute("""
-                SELECT u.user_id, u.name, u.email, s.phone, s.city
+                SELECT u.user_id, u.name, u.email, s.phone, s.city,u.status 
                 FROM users u
                 JOIN student s ON u.reference_id = s.student_id
-                WHERE u.role = 'student' AND u.status = 'active'
+                WHERE u.role = 'student'
             """)
             student_rows = cursor.fetchall()
 
@@ -51,7 +51,8 @@ class ManageUsersAPI(Resource):
                     "name": row[1],
                     "email": row[2],
                     "phone": row[3],
-                    "city": row[4]
+                    "city": row[4],
+                    "status": row[5]
                 } for row in student_rows
             ]
 
@@ -61,7 +62,7 @@ class ManageUsersAPI(Resource):
                 SELECT u.user_id, u.name, u.email, ca.phone, ca.college_id, ca.status
                 FROM users u
                 JOIN college_admin ca ON u.reference_id = ca.admin_id
-                WHERE u.role = 'college_admin' AND u.status = 'active'
+                WHERE u.role = 'college_admin'
             """)
             admin_rows = cursor.fetchall()
 
