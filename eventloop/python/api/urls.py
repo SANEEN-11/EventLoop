@@ -31,7 +31,6 @@ def initialize_routes(api):
 
     4.#Superadmin-admin_resources- needs to be added
     api.add_resource(ListCollegeAPI, '/listcollege')
-    api.add_resource(ManageUsersAPI, '/listusers')#view users classified
     api.add_resource(SuperAdminDashboardAPI, '/superadmindashboard/<int:user_id>') #superadmin dashboard
     api.add_resource(SuperAdminCreateEventAPI,'/superadmincreateevent')#superadmin create event
     api.add_resource(SuperAdminDeleteEventAPI,'/superadmindeleteevent/<int:event_id>')#superadmin delete event
@@ -40,5 +39,6 @@ def initialize_routes(api):
     api.add_resource(CollegeAdminApprovalAPI, '/collegeadminapproval') #collegeadmin approval
     api.add_resource(BarChartViewAPI, '/barchartview')
     api.add_resource(PieChartViewAPI, '/piechartview')
-    
+    api.add_resource(StudentListAPI, '/liststudents')
+    api.add_resource(CollegeAdminListAPI, '/listcolleges')
 

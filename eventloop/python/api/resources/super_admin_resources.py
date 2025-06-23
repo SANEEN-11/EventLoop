@@ -86,8 +86,73 @@ class ManageUsersAPI(Resource):
         except Exception as e:
             return {'error': str(e)}, 500
 
-       
-    
+
+
+class StudentListAPI(Resource):
+    def get(self):
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            cursor.execute("""
+                SELECT u.user_id, u.name, u.email, s.phone, s.city, u.status
+                FROM users u
+                JOIN student s ON u.reference_id = s.student_id
+                WHERE u.role = 'student'
+            """)
+            student_rows = cursor.fetchall()
+
+            students = [
+                {
+                    "user_id": row[0],
+                    "name": row[1],
+                    "email": row[2],
+                    "phone": row[3],
+                    "city": row[4],
+                    "status": row[5]
+                } for row in student_rows
+            ]
+
+            cursor.close()
+            return {"students": students}, 200
+
+        except Exception as e:
+            return {"error": str(e)}, 500
+
+
+
+class CollegeAdminListAPI(Resource):
+    def get(self):
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            cursor.execute("""
+                SELECT u.user_id, u.name, u.email, ca.phone, ca.college_id, ca.status
+                FROM users u
+                JOIN college_admin ca ON u.reference_id = ca.admin_id
+                WHERE u.role = 'college_admin'
+            """)
+            admin_rows = cursor.fetchall()
+
+            admins = [
+                {
+                    "user_id": row[0],
+                    "name": row[1],
+                    "email": row[2],
+                    "phone": row[3],
+                    "college_id": row[4],
+                    "admin_status": row[5]
+                } for row in admin_rows
+            ]
+
+            cursor.close()
+            return {"college_admins": admins}, 200
+
+        except Exception as e:
+            return {"error": str(e)}, 500
+   
+
 class SuperAdminDashboardAPI(Resource):
     def get(self, user_id):
         conn = None
