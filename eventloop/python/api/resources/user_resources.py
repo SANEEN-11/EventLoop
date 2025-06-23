@@ -174,28 +174,16 @@ class ViewProfileAPI(Resource):
             
 
 class ViewEventsAPI(Resource):
-    def get(self, user_id):
-        if not user_id:
-            return {'error': 'User ID is required'}, 400
-
+    def get(self):
         try:
             conn = psycopg2.connect(**DB_CONFIG)
             cursor = conn.cursor()
-
-            # Check role
-            cursor.execute("SELECT role FROM users WHERE user_id = %s", (user_id,))
-            user = cursor.fetchone()
-            if not user:
-                return {'error': 'User not found'}, 404
-
-            role = user[0]
-            if role not in ('student', 'superadmin'):
-                return {'error': 'Access denied'}, 403
+           
 
             # Get all events (no joins)
             cursor.execute("""
                 SELECT event_id, title, start_datetime, end_datetime,
-                       description, slots, status
+                       description, slots,status, college_id
                 FROM event
                 ORDER BY start_datetime ASC
             """)
@@ -210,6 +198,8 @@ class ViewEventsAPI(Resource):
                     'end_datetime': e[3].isoformat(),
                     'poster_url': e[4],
                     'slots': e[5],
+                    'status': e[6],
+                    'college_id': e[7]
                 })
 
             return {'events': result}, 200
@@ -233,7 +223,7 @@ class ListEventDetailsAPI(Resource):
             cursor = conn.cursor()
  
             cursor.execute("""
-                SELECT title, start_datetime, end_datetime, description, slots, status
+                SELECT title, start_datetime, end_datetime, description, slots, status,college_id
                 FROM event
                 WHERE event_id = %s
             """, (event_id,))
@@ -250,7 +240,8 @@ class ListEventDetailsAPI(Resource):
                 'end_datetime': events[2].isoformat(),
                 'description': events[3],
                 'slots': events[4],
-                'status': events[5]
+                'status': events[5],
+                'college_id': events[6]
             }, 200
 
  

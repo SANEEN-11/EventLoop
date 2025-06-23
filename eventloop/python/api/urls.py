@@ -8,7 +8,7 @@ def initialize_routes(api):
     api.add_resource(LoginAPI, '/login')
     api.add_resource(LogoutAPI, '/logout')
     api.add_resource(ViewProfileAPI, '/viewprofile/<user_id>')
-    api.add_resource(ViewEventsAPI, '/viewevents/<user_id>')
+    api.add_resource(ViewEventsAPI, '/viewevents')
     api.add_resource(ListEventDetailsAPI, '/listeventdetails/<event_id>') #listeventdetails 
 
     #2.Students-student_resources
