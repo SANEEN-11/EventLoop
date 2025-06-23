@@ -83,9 +83,6 @@ class LogoutAPI(Resource):
     def post(self):
         return {'message': 'Logout successful'}, 200
 
-from flask_restful import Resource
-from flask import request, jsonify
-import psycopg2
 
 class ViewProfileAPI(Resource):
     def get(self, user_id):
