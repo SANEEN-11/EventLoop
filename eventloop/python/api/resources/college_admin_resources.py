@@ -8,7 +8,7 @@ from psycopg2.extras import DictCursor
 
 
 
-class CreateEventAPI(Resource):
+class CollegeAdminCreateEventAPI(Resource):
     def post(self):
         try:
             

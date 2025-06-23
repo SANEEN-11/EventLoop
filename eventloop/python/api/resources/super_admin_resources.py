@@ -511,6 +511,7 @@ class PieChartViewAPI(Resource):
         except Exception as e:
             return {"error": str(e)}, 500
 
+
 class SuperAdminCreateEventAPI(Resource):
     def post(self):
         conn = None
@@ -520,8 +521,8 @@ class SuperAdminCreateEventAPI(Resource):
 
             data = request.get_json()
 
-            # Required fields check
-            required_fields = ['title', 'start_datetime', 'end_datetime', 'created_by', 'college_id', 'role']
+            # Required fields check (role removed)
+            required_fields = ['title', 'start_datetime', 'end_datetime', 'created_by', 'college_id']
             for field in required_fields:
                 if not data.get(field):
                     return {'error': f'{field} is required'}, 400
@@ -536,11 +537,7 @@ class SuperAdminCreateEventAPI(Resource):
             poster_url = data.get('poster_url')
             created_by = data['created_by']
             college_id = data['college_id']
-            role = data['role'].lower()
-
-            # Allow only super_admin
-            if role != 'super_admin':
-                return {'error': 'Only super_admin can create events through this endpoint'}, 403
+            #role = 'super_admin'  # Set internally, not from frontend
 
             # Validate that college_id exists
             cursor.execute("SELECT 1 FROM college WHERE college_id = %s", (college_id,))
@@ -551,12 +548,12 @@ class SuperAdminCreateEventAPI(Resource):
             cursor.execute("""
                 INSERT INTO event (
                     title, start_datetime, end_datetime, description,
-                    tags, slots, poster_url, created_by, college_id, role
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    tags, slots, poster_url, created_by, college_id
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                 RETURNING event_id
             """, (
                 title, start_datetime, end_datetime, description,
-                tags, slots, poster_url, created_by, college_id, role
+                tags, slots, poster_url, created_by, college_id
             ))
 
             event_id = cursor.fetchone()[0]
