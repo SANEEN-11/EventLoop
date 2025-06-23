@@ -122,7 +122,7 @@ class ViewProfileAPI(Resource):
 
                 phone, address, gender, city, state, pincode,year = student
 
-                return jsonify({
+                return ({
                     'name': name,
                     'email': email,
                     'phone': phone,
@@ -149,7 +149,7 @@ class ViewProfileAPI(Resource):
 
                 phone = admin[0]
 
-                return jsonify({
+                return ({
                     'name': name,
                     'email': email,
                     'phone': phone,
