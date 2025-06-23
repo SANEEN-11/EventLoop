@@ -38,10 +38,10 @@ class ManageUsersAPI(Resource):
             #Fetch Students
             
             cursor.execute("""
-                SELECT u.user_id, u.name, u.email, s.phone, s.city
+                SELECT u.user_id, u.name, u.email, s.phone, s.city,u.status 
                 FROM users u
                 JOIN student s ON u.reference_id = s.student_id
-                WHERE u.role = 'student' AND u.status = 'active'
+                WHERE u.role = 'student'
             """)
             student_rows = cursor.fetchall()
 
@@ -51,7 +51,8 @@ class ManageUsersAPI(Resource):
                     "name": row[1],
                     "email": row[2],
                     "phone": row[3],
-                    "city": row[4]
+                    "city": row[4],
+                    "status": row[5]
                 } for row in student_rows
             ]
 
@@ -61,7 +62,7 @@ class ManageUsersAPI(Resource):
                 SELECT u.user_id, u.name, u.email, ca.phone, ca.college_id, ca.status
                 FROM users u
                 JOIN college_admin ca ON u.reference_id = ca.admin_id
-                WHERE u.role = 'college_admin' AND u.status = 'active'
+                WHERE u.role = 'college_admin'
             """)
             admin_rows = cursor.fetchall()
 
@@ -132,6 +133,50 @@ class SuperAdminDashboardAPI(Resource):
                 cursor.close()
             if conn:
                 conn.close()
+
+
+class SuperAdminDeleteEventAPI(Resource):
+    def delete(self, event_id):
+        conn = None
+        cursor = None
+        try:
+            if not event_id:
+                return {'error': 'Event ID is required'}, 400
+
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            cursor.execute("SELECT * FROM event WHERE event_id = %s", (event_id,))
+            event = cursor.fetchone()
+            if not event:
+                return {'error': 'Event not found'}, 404
+
+            cursor.execute(
+                "UPDATE event SET status = 'inactive' WHERE event_id = %s",
+                (event_id,)
+            )
+
+            cursor.execute(
+                "UPDATE registration SET status = 'inactive' WHERE event_id = %s",
+                (event_id,)
+            )
+
+            conn.commit()
+            return {
+                'message': f'Event {event_id} and its registrations deactivated successfully'
+            }, 200
+
+        except Exception as e:
+            if conn:
+                conn.rollback()
+            return {'error': 'Internal Server Error: ' + str(e)}, 500
+
+        finally:
+            if cursor:
+                cursor.close()
+            if conn:
+                conn.close()
+
 
 class AddCollegeAPI(Resource):
     def post(self):
@@ -462,4 +507,69 @@ class PieChartViewAPI(Resource):
  
         except Exception as e:
             return {"error": str(e)}, 500
+
+
+class SuperAdminCreateEventAPI(Resource):
+    def post(self):
+        conn = None
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            data = request.get_json()
+
+            # Required fields check (role removed)
+            required_fields = ['title', 'start_datetime', 'end_datetime', 'created_by', 'college_id']
+            for field in required_fields:
+                if not data.get(field):
+                    return {'error': f'{field} is required'}, 400
+
+            # Extract values
+            title = data['title']
+            start_datetime = data['start_datetime']
+            end_datetime = data['end_datetime']
+            description = data.get('description')
+            tags = data.get('tags')
+            slots = data.get('slots')
+            poster_url = data.get('poster_url')
+            created_by = data['created_by']
+            college_id = data['college_id']
+            #role = 'super_admin'  # Set internally, not from frontend
+
+            # Validate that college_id exists
+            cursor.execute("SELECT 1 FROM college WHERE college_id = %s", (college_id,))
+            if not cursor.fetchone():
+                return {'error': 'No college found with the given ID'}, 404
+
+            # Insert event
+            cursor.execute("""
+                INSERT INTO event (
+                    title, start_datetime, end_datetime, description,
+                    tags, slots, poster_url, created_by, college_id
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                RETURNING event_id
+            """, (
+                title, start_datetime, end_datetime, description,
+                tags, slots, poster_url, created_by, college_id
+            ))
+
+            event_id = cursor.fetchone()[0]
+            conn.commit()
+            cursor.close()
+
+            return {
+                'message': 'Super admin has created an event',
+                'event_id': event_id
+            }, 201
+
+        except Exception as e:
+            if conn:
+                conn.rollback()
+            return {'error': str(e)}, 500
+
+        finally:
+            if conn:
+                conn.close()
+
+
  
