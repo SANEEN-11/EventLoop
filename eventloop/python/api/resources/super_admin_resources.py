@@ -28,63 +28,6 @@ class ListCollegeAPI(Resource):
         except Exception as e:
             return {'error': str(e)}, 500
  
-        
-class ManageUsersAPI(Resource):
-    def get(self):
-        try:
-            conn = psycopg2.connect(**DB_CONFIG)
-            cursor = conn.cursor()
-
-            #Fetch Students
-            
-            cursor.execute("""
-                SELECT u.user_id, u.name, u.email, s.phone, s.city,u.status 
-                FROM users u
-                JOIN student s ON u.reference_id = s.student_id
-                WHERE u.role = 'student'
-            """)
-            student_rows = cursor.fetchall()
-
-            students = [
-                {
-                    "user_id": row[0],
-                    "name": row[1],
-                    "email": row[2],
-                    "phone": row[3],
-                    "city": row[4],
-                    "status": row[5]
-                } for row in student_rows
-            ]
-
-            #Fetch College Admins
-           
-            cursor.execute("""
-                SELECT u.user_id, u.name, u.email, ca.phone, ca.college_id, ca.status
-                FROM users u
-                JOIN college_admin ca ON u.reference_id = ca.admin_id
-                WHERE u.role = 'college_admin'
-            """)
-            admin_rows = cursor.fetchall()
-
-            college_admins = [
-                {
-                    "user_id": row[0],
-                    "name": row[1],
-                    "email": row[2],
-                    "phone": row[3],
-                    "college_id": row[4],
-                    "status": row[5]
-                } for row in admin_rows
-            ]
-
-            cursor.close()
-            return {
-                "students": students,
-                "college_admins": college_admins
-            }, 200
-
-        except Exception as e:
-            return {'error': str(e)}, 500
 
 
 
@@ -243,11 +186,72 @@ class SuperAdminDeleteEventAPI(Resource):
                 conn.close()
 
 
-class AddCollegeAPI(Resource):
+class AddCollegeAdminAPI(Resource):
     def post(self):
-        return {"message": "College added successfully"}, 201
+        try:
+            data = request.get_json()
+            name = data.get('name')
+            email = data.get('email')
+            password = data.get('password')
+            phone = data.get('phone')
+            college_name = data.get('college_name')
+            college_location = data.get('college_location')
+
+            if not all([name, email, password, phone, college_name, college_location]):
+                return {"error": "All fields are required"}, 400
+
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            # Step 1: Check if college exists
+            cursor.execute("SELECT college_id FROM college WHERE name = %s", (college_name,))
+            result = cursor.fetchone()
+
+            if result:
+                college_id = result[0]
+            else:
+                cursor.execute("""
+                    INSERT INTO college (name, location)
+                    VALUES (%s, %s)
+                    RETURNING college_id
+                """, (college_name, college_location))
+                college_id = cursor.fetchone()[0]
+
+            # Step 2: Add college_admin
+            cursor.execute("""
+                INSERT INTO college_admin (phone, college_id, status)
+                VALUES (%s, %s, 'pending')
+                RETURNING admin_id
+            """, (phone, college_id))
+            admin_id = cursor.fetchone()[0]
+
+            # Step 3: Add user
+            cursor.execute("""
+                INSERT INTO users (name, email, password, role, reference_id)
+                VALUES (%s, %s, %s, 'college_admin', %s)
+                RETURNING user_id
+            """, (name, email, password, admin_id))
+            user_id = cursor.fetchone()[0]
+
+            conn.commit()
+            cursor.close()
+            conn.close()
+
+            return {
+                "message": "College admin added successfully",
+                "user_id": user_id,
+                "admin_id": admin_id,
+                "college_id": college_id
+            }, 201
+
+        except Exception as e:
+            return {"error": str(e)}, 500
+
 
 class DeleteCollegeAPI(Resource):
+ 
+    
+ 
     def delete(self):
         conn = None
         cursor = None

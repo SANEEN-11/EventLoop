@@ -41,4 +41,5 @@ def initialize_routes(api):
     api.add_resource(PieChartViewAPI, '/piechartview')
     api.add_resource(StudentListAPI, '/liststudents')
     api.add_resource(CollegeAdminListAPI, '/listcolleges')
+    api.add_resource(AddCollegeAdminAPI, '/addcollegeadmin')
 
