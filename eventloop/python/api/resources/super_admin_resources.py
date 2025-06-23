@@ -248,9 +248,6 @@ class AddCollegeAPI(Resource):
         return {"message": "College added successfully"}, 201
 
 class DeleteCollegeAPI(Resource):
- 
-    
- 
     def delete(self):
         conn = None
         cursor = None
