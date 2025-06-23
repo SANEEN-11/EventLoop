@@ -83,26 +83,93 @@ class LogoutAPI(Resource):
     def post(self):
         return {'message': 'Logout successful'}, 200
 
-class ViewProfileAPI(Resource):
-    def get(self):
-        user_id = request.args.get('user_id',)
+from flask_restful import Resource
+from flask import request, jsonify
+import psycopg2
 
-        
+class ViewProfileAPI(Resource):
+    def get(self, user_id):
+        conn = None
+        cursor = None
         try:
-            conn=psycopg2.connect(**DB_CONFIG)
-            cursor=conn.cursor()
-            cursor.execute("SELECT user_id,name,email,role FROM users WHERE user_id=%s",(user_id,))
-            user=cursor.fetchone()
-            
-            if user:
-                columns = [desc[0] for desc in cursor.description]
-                user_dict = dict(zip(columns, user))
-                return (user_dict), 200
+            if not user_id:
+                return {'error': 'User ID is required'}, 400
+
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            # Step 1: Get role and reference_id from users table
+            cursor.execute("""
+                SELECT role, name, email, reference_id,password
+                FROM users
+                WHERE user_id = %s
+            """, (user_id,))
+            user = cursor.fetchone()
+
+            if not user:
+                return {'error': 'User not found'}, 404
+
+            role, name, email, reference_id, password = user
+
+            if role == 'student':
+                # Step 2a: Get student details
+                cursor.execute("""
+                    SELECT phone, address, gender, city, state, pincode,year
+                    FROM student
+                    WHERE student_id = %s
+                """, (reference_id,))
+                student = cursor.fetchone()
+
+                if not student:
+                    return {'error': 'Student profile not found'}, 404
+
+                phone, address, gender, city, state, pincode,year = student
+
+                return jsonify({
+                    'name': name,
+                    'email': email,
+                    'phone': phone,
+                    'address': address,
+                    'gender': gender,
+                    'city': city,
+                    'state': state,
+                    'pincode': pincode,
+                    'year_ofstudy': year,
+                    'password': password
+                })
+
+            elif role == 'college_admin':
+                # Step 2b: Get college admin details
+                cursor.execute("""
+                    SELECT phone
+                    FROM college_admin
+                    WHERE admin_id = %s
+                """, (reference_id,))
+                admin = cursor.fetchone()
+
+                if not admin:
+                    return {'error': 'College admin profile not found'}, 404
+
+                phone = admin[0]
+
+                return jsonify({
+                    'name': name,
+                    'email': email,
+                    'phone': phone,
+                    'password': password
+                })
+
             else:
-                return {"message": "User not found"}, 404
+                return {'error': 'Unsupported role'}, 400
 
         except Exception as e:
-            return {"status": "fail", "message": str(e)}, 500
+            return {'error': 'An internal error occurred: ' + str(e)}, 500
+
+        finally:
+            if cursor:
+                cursor.close()
+            if conn:
+                conn.close()
 
             
 
