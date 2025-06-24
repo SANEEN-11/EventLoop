@@ -10,7 +10,7 @@ def initialize_routes(api):
     api.add_resource(ViewProfileAPI, '/viewprofile/<user_id>')
     api.add_resource(ViewEventsAPI, '/viewevents')
     api.add_resource(ListEventDetailsAPI, '/listeventdetails/<event_id>') #listeventdetails 
-
+    api.add_resource(RegisteredParticipantsAPI, '/registeredparticipants/<user_id>/<event_id>') #Edit user
     #2.Students-student_resources
     api.add_resource(RegisterEventAPI, '/registerevent')
     api.add_resource(RegdUpcomingEventsAPI, '/regdupcomingevents/<student_id>') #Registered upcoming events

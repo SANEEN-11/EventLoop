@@ -248,3 +248,72 @@ class ListEventDetailsAPI(Resource):
         finally:
             if conn:
                 conn.close()
+
+
+class RegisteredParticipantsAPI(Resource):
+    def get(self, user_id, event_id):
+        conn = None
+        cursor = None
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            # Step 1: Get role and reference_id
+            cursor.execute("SELECT role, reference_id FROM users WHERE user_id = %s", (user_id,))
+            user = cursor.fetchone()
+
+            if not user:
+                return {'error': 'User not found'}, 404
+
+            role, reference_id = user
+
+            # Step 2: Restrict college_admin to their own event using created_by
+            if role == 'college_admin':
+                cursor.execute("""
+                    SELECT event_id FROM event
+                    WHERE event_id = %s AND created_by = %s
+                """, (event_id, reference_id))
+                event = cursor.fetchone()
+                if not event:
+                    return {'error': 'Unauthorized: This event was not created by you'}, 403
+
+            elif role != 'superadmin':
+                return {'error': 'Unauthorized: Only college_admin or superadmin allowed'}, 403
+
+           # Step 3a: Fetch active participants
+            cursor.execute("""
+                SELECT u.name, u.email, s.phone
+                FROM registration r
+                JOIN student s ON r.student_id = s.student_id
+                JOIN users u ON u.reference_id = s.student_id AND u.role = 'student'
+                WHERE r.event_id = %s AND r.status = 'active'
+            """, (event_id,))
+            active_rows = cursor.fetchall()
+
+            active = [{"name": name, "email": email, "phone": phone} for name, email, phone in active_rows]
+
+            # Step 3b: Fetch inactive participants
+            cursor.execute("""
+                SELECT u.name, u.email, s.phone
+                FROM registration r
+                JOIN student s ON r.student_id = s.student_id
+                JOIN users u ON u.reference_id = s.student_id AND u.role = 'student'
+                WHERE r.event_id = %s AND r.status = 'inactive'
+            """, (event_id,))
+            inactive_rows = cursor.fetchall()
+
+            inactive = [{"name": name, "email": email, "phone": phone} for name, email, phone in inactive_rows]
+
+            return ({
+                "active": active,
+                "inactive": inactive
+            })
+
+        except Exception as e:
+            return {'error': f'Internal server error: {str(e)}'}, 500
+
+        finally:
+            if cursor:
+                cursor.close()
+            if conn:
+                conn.close()
