@@ -658,4 +658,34 @@ class SuperAdminCreateEventAPI(Resource):
                 conn.close()
 
 
- 
+
+class CollegeEventCountGraphAPI(Resource):
+    def get(self):
+        conn = None
+        cursor = None
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            # Count number of events per college
+            cursor.execute("""
+                SELECT c.name, COUNT(e.event_id) AS events
+                FROM college c
+                LEFT JOIN event e ON c.college_id = e.college_id
+                GROUP BY c.name
+                ORDER BY c.name;
+            """)
+            rows = cursor.fetchall()
+
+            data = [{"name": name, "events": count} for name, count in rows]
+
+            return(data)
+
+        except Exception as e:
+            return {"error": "An internal error occurred: " + str(e)}, 500
+
+        finally:
+            if cursor:
+                cursor.close()
+            if conn:
+                conn.close()
