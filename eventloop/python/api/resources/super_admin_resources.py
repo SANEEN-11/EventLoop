@@ -80,6 +80,10 @@ class StudentListAPI(Resource):
 
 
 
+from flask_restful import Resource
+import psycopg2
+from config import DB_CONFIG
+
 class CollegeAdminListAPI(Resource):
     def get(self):
         try:
@@ -87,11 +91,20 @@ class CollegeAdminListAPI(Resource):
             cursor = conn.cursor()
 
             cursor.execute("""
-                SELECT u.user_id, u.name, u.email, ca.phone, ca.college_id, ca.status
+                SELECT 
+                    u.user_id,
+                    u.name,
+                    u.email,
+                    ca.phone,
+                    ca.college_id,
+                    ca.status,
+                    c.location
                 FROM users u
                 JOIN college_admin ca ON u.reference_id = ca.admin_id
+                JOIN college c ON ca.college_id = c.college_id
                 WHERE u.role = 'college_admin'
             """)
+            
             admin_rows = cursor.fetchall()
 
             admins = [
@@ -101,7 +114,8 @@ class CollegeAdminListAPI(Resource):
                     "email": row[2],
                     "phone": row[3],
                     "college_id": row[4],
-                    "admin_status": row[5]
+                    "admin_status": row[5],
+                    "college_location": row[6]
                 } for row in admin_rows
             ]
 
@@ -110,7 +124,7 @@ class CollegeAdminListAPI(Resource):
 
         except Exception as e:
             return {"error": str(e)}, 500
-   
+
 
 class SuperAdminDashboardAPI(Resource):
     def get(self, user_id):
