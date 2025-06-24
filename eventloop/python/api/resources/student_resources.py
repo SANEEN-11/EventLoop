@@ -256,57 +256,80 @@ class UnregdEventsAPI(Resource):
             if conn:
                 conn.close()
 
-
 class EditStudentAPI(Resource):
     def put(self, user_id):
-        conn = psycopg2.connect(**DB_CONFIG)
-        cursor = conn.cursor()
+        conn = None
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
 
-        data = request.get_json()
+            data = request.get_json()
 
-        name = data.get('name')
-        email = data.get('email')
-        password = data.get('password')
-        phone = data.get('phone')
-        address = data.get('address')
-        gender = data.get('gender')
-        city = data.get('city')
-        state = data.get('state')
-        pincode = data.get('pincode')
+            name = data.get('name')
+            email = data.get('email')
+            password = data.get('password')
+            phone = data.get('phone')
+            address = data.get('address')
+            gender = data.get('gender')
+            city = data.get('city')
+            state = data.get('state')
+            pincode = data.get('pincode')
+            year=data.get('year')
 
-        if not user_id:
-            return {'error': 'Student ID is required'}, 400
+            if not user_id:
+                return {'error': 'User ID is required'}, 400
 
-        cursor.execute("SELECT * FROM student WHERE student_id = %s", (user_id,))
-        student = cursor.fetchone()
+            # Step 1: Get student_id from users table using user_id
+            cursor.execute("""
+                SELECT reference_id FROM users 
+                WHERE user_id = %s AND role = 'student'
+            """, (user_id,))
+            row = cursor.fetchone()
 
-        if not student:
-            return {'error': 'Student not found'}, 404
+            if not row:
+                return {'error': 'Student user not found'}, 404
 
-        cursor.execute("""
-            UPDATE student SET
-                phone = %s,
-                address = %s,
-                gender = %s,
-                city = %s,
-                state = %s,
-                pincode = %s
-            WHERE student_id = %s
-        """, (phone, address, gender, city, state, pincode, user_id))
+            student_id = row[0]
 
-        cursor.execute("""
-            UPDATE users SET
-                name = %s,
-                email = %s,
-                password = %s
-            WHERE reference_id = %s AND role = 'student'
-        """, (name, email, password, user_id))
+            # Step 2: Check if student exists
+            cursor.execute("SELECT * FROM student WHERE student_id = %s", (student_id,))
+            if not cursor.fetchone():
+                return {'error': 'Student record not found'}, 404
 
-        conn.commit()
-        cursor.close()
-        conn.close()
+            # Step 3: Update student table
+            cursor.execute("""
+                UPDATE student SET
+                    phone = %s,
+                    address = %s,
+                    gender = %s,
+                    city = %s,
+                    state = %s,
+                    pincode = %s,
+                    year=%s
+                WHERE student_id = %s
+            """, (phone, address, gender, city, state, pincode, year, student_id))
 
-        return {'message': 'Student updated successfully'}, 200
+            # Step 4: Update users table
+            cursor.execute("""
+                UPDATE users SET
+                    name = %s,
+                    email = %s,
+                    password = %s
+                WHERE user_id = %s
+            """, (name, email, password, user_id))
+
+            conn.commit()
+            return {'message': 'Student updated successfully'}, 200
+
+        except Exception as e:
+            if conn:
+                conn.rollback()
+            return {'error': str(e)}, 500
+
+        finally:
+            if conn:
+                conn.close()
+
 
     
 class ViewContactAPI(Resource):
