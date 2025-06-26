@@ -141,58 +141,79 @@ class CollegeDashboardAPI(Resource):
             conn.close()
 
 
+
+
+
 class AdminEditEventsAPI(Resource):
     def put(self, event_id):
-        conn = psycopg2.connect(**DB_CONFIG)
-        cursor = conn.cursor()
-        # Get the event_id from query parameters (e.g., /edit-event?event_id=123)
-       
- 
-        # Get the updated data sent from the frontend in JSON format
-        data = request.get_json()
- 
-        # Extract individual fields from the request data
-        title = data.get('title')                     # New title of the event
-        description = data.get('description')         # New description
-        start_datetime = data.get('start_datetime')   # New start date & time
-        end_datetime = data.get('end_datetime')       # New end date & time
-        slots = data.get('slots')                     # New number of available slots
-        poster_url = data.get('poster_url')           # New image/poster URL
-        tags = data.get('tags')                       # Updated tags (e.g., categories)
- 
-        # Check if event_id was provided
-        if not event_id:
-            return {'error': 'Event ID is required'}, 400
- 
-        # Check if the event with the given ID exists in the database
-        cursor.execute("SELECT * FROM event WHERE event_id = %s", (event_id,))
-        event = cursor.fetchone()
- 
-        # If the event doesn't exist, return an error
-        if not event:
-            return {'error': 'Event not found'}, 404
- 
-        # Update the event details with the provided data
-        cursor.execute("""
-            UPDATE event
-            SET title = %s,
-                description = %s,
-                start_datetime = %s,
-                end_datetime = %s,
-                slots = %s,
-                poster_url = %s,
-                tags = %s
-            WHERE event_id = %s
-        """, (
-            title, description, start_datetime, end_datetime,
-            slots, poster_url, tags, event_id
-        ))
- 
-        # Save the changes to the database
-        conn.commit()
- 
-        # Return success response
-        return {'message': 'Event updated successfully'}, 200
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            data = request.get_json()
+
+            user_id = data.get('user_id')  # Logged-in user_id (college admin)
+            title = data.get('title')
+            description = data.get('description')
+            start_datetime = data.get('start_datetime')
+            end_datetime = data.get('end_datetime')
+            slots = data.get('slots')
+            poster_url = data.get('poster_url')
+            tags = data.get('tags')
+
+            if not event_id or not user_id:
+                return {'error': 'event_id and user_id are required'}, 400
+
+            # Step 1: Get reference_id (admin_id) of the user
+            cursor.execute("""
+                SELECT reference_id FROM users
+                WHERE user_id = %s AND role = 'college_admin'
+            """, (user_id,))
+            user_ref = cursor.fetchone()
+
+            if not user_ref:
+                return {'error': 'Invalid or unauthorized user'}, 403
+
+            admin_id = user_ref[0]
+
+            # Step 2: Get created_by from event table
+            cursor.execute("SELECT created_by FROM event WHERE event_id = %s", (event_id,))
+            result = cursor.fetchone()
+
+            if not result:
+                return {'error': 'Event not found'}, 404
+
+            creator_admin_id = result[0]
+
+            # Step 3: Match the admin_id
+            if creator_admin_id != admin_id:
+                return {'error': 'Unauthorized: You can only edit events created by you'}, 403
+
+            # Step 4: Perform the update
+            cursor.execute("""
+                UPDATE event
+                SET title = %s,
+                    description = %s,
+                    start_datetime = %s,
+                    end_datetime = %s,
+                    slots = %s,
+                    poster_url = %s,
+                    tags = %s
+                WHERE event_id = %s
+            """, (
+                title, description, start_datetime, end_datetime,
+                slots, poster_url, tags, event_id
+            ))
+
+            conn.commit()
+            cursor.close()
+            conn.close()
+
+            return {'message': 'Event updated successfully'}, 200
+
+        except Exception as e:
+            return {'error': str(e)}, 500
+
 
 class AdminDeleteEventsAPI(Resource):
     def delete(self, event_id):
@@ -226,7 +247,7 @@ class EditCollegeAdminAPI(Resource):
             password = data.get('password')
             email = data.get('email')
             phone = data.get('phone')
-
+        
             if not all([name, password, email, phone]):
                 return {'error': 'All fields (name, password, email, phone) are required'}, 400
 
@@ -290,7 +311,7 @@ class CollegeAdminViewEventsAPI(Resource):
             # Get all events for the given college_id
             cursor.execute("""
                 SELECT event_id, title, start_datetime, end_datetime,
-                       description, slots, status
+                        slots, status
                 FROM event
                 WHERE college_id = %s
                 ORDER BY start_datetime ASC
@@ -304,8 +325,7 @@ class CollegeAdminViewEventsAPI(Resource):
                     'title': e[1],
                     'start_datetime': e[2].isoformat(),
                     'end_datetime': e[3].isoformat(),
-                    'poster_url': e[4],
-                    'slots': e[5],
+                    'slots': e[4],
                 })
 
             return {'events': result}, 200
@@ -395,3 +415,132 @@ class RegisterCollegeAdminAPI(Resource):
                 conn.close()
 
 
+
+
+class MyEventUpcomingAPI(Resource):
+    def get(self,user_id):
+        if not user_id:
+            return {'error': 'user_id is required as query param'}, 400
+        conn = None
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            cursor.execute("SELECT reference_id FROM users WHERE user_id = %s AND role = 'college_admin'", (user_id,))
+            ref = cursor.fetchone()
+            if not ref:
+                return {'error': 'College admin not found'}, 404
+
+            admin_id = ref[0]
+            cursor.execute("""
+                SELECT event_id, title, start_datetime, end_datetime, slots
+                FROM event
+                WHERE created_by = %s AND start_datetime > NOW()
+                ORDER BY start_datetime
+            """, (admin_id,))
+
+            events = cursor.fetchall()
+            cursor.close()
+            conn.close()
+
+            return [{
+                'event_id': row[0],
+                'title': row[1],
+                'start_datetime': str(row[2]),
+                'end_datetime': str(row[3]),
+                'slots': row[4]
+            } for row in events], 200
+
+        except Exception as e:
+            return {'error': str(e)}, 500
+
+
+
+class MyEventElapsedAPI(Resource):
+    def get(self,user_id):
+        if not user_id:
+                return {'error': 'user_id is required as query param'}, 400
+        conn = None
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            # Step 1: Get the admin_id (reference_id) from users table
+            cursor.execute("""
+                SELECT reference_id FROM users 
+                WHERE user_id = %s AND role = 'college_admin'
+            """, (user_id,))
+            ref = cursor.fetchone()
+
+            if not ref:
+                return {'error': 'College admin not found'}, 404
+
+            admin_id = ref[0]
+
+            # Step 2: Get elapsed (past) events created by this admin
+            cursor.execute("""
+                SELECT event_id, title, start_datetime, end_datetime, slots
+                FROM event
+                WHERE created_by = %s
+                  AND end_datetime < NOW()
+                  AND status = 'active'
+                ORDER BY end_datetime DESC
+            """, (admin_id,))
+
+            rows = cursor.fetchall()
+            cursor.close()
+            conn.close()
+
+            past_events = [
+                {
+                    "event_id": row[0],
+                    "title": row[1],
+                    "start_datetime": str(row[2]),
+                    "end_datetime": str(row[3]),
+                    "slots": row[4]
+                } for row in rows
+            ]
+
+            return {"elapsed_events": past_events}, 200
+
+        except Exception as e:
+            return {'error': str(e)}, 500
+
+
+
+class MyEventSummaryAPI(Resource):
+    def get(self,user_id):
+        if not user_id:
+            return {'error': 'user_id is required as query param'}, 400
+        conn = None
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            cursor.execute("SELECT reference_id FROM users WHERE user_id = %s AND role = 'college_admin'", (user_id,))
+            ref = cursor.fetchone()
+            if not ref:
+                return {'error': 'College admin not found'}, 404
+
+            admin_id = ref[0]
+            cursor.execute("""
+                SELECT
+                    COUNT(*) AS total,
+                    COUNT(*) FILTER (WHERE start_datetime > NOW()) AS upcoming,
+                    COUNT(*) FILTER (WHERE end_datetime < NOW()) AS elapsed
+                FROM event
+                WHERE created_by = %s
+            """, (admin_id,))
+
+            result = cursor.fetchone()
+            cursor.close()
+            conn.close()
+
+            return {
+                'total_events': result[0],
+                'upcoming_events': result[1],
+                'elapsed_events': result[2]
+            }, 200
+
+        except Exception as e:
+            return {'error': str(e)}, 500            

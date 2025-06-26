@@ -28,6 +28,10 @@ def initialize_routes(api):
     api.add_resource(CollegeAdminViewEventsAPI, '/collegeadminviewevents/<int:college_id>') #view events of college
     api.add_resource(AdminDeleteEventsAPI, '/admindeleteevents/<int:event_id>')      #delete event
     api.add_resource(RegisterCollegeAdminAPI, '/registercollegeadmin') #register college admin
+    api.add_resource(MyEventUpcomingAPI, '/myeventupcoming/<int:user_id>')
+    api.add_resource(MyEventElapsedAPI, '/myeventelapsed/<int:user_id>')
+    api.add_resource(MyEventSummaryAPI, '/myeventsummary/<int:user_id>')
+
 
     4.#Superadmin-admin_resources- needs to be added
     api.add_resource(ListCollegeAPI, '/listcollege')
@@ -42,4 +46,4 @@ def initialize_routes(api):
     api.add_resource(StudentListAPI, '/liststudents')
     api.add_resource(CollegeAdminListAPI, '/listcolleges')
     api.add_resource(AddCollegeAdminAPI, '/addcollegeadmin')
-    api.add_resource(CollegeEventCountGraphAPI, '/collegeeventcountgraph') #superadmin edit college
+    api.add_resource(CollegeEventCountGraphAPI, '/collegeeventcountgraph') 

@@ -3,81 +3,102 @@ import psycopg2
 from config import DB_CONFIG
 from flask import Flask, request
 
+
+
 class LoginAPI(Resource):
     def post(self):
-        conn = psycopg2.connect(**DB_CONFIG)
-        cursor = conn.cursor()
+        conn = None
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
  
-        # Get the data sent from the frontend in JSON format
-        data = request.get_json()
+            # Get the data sent from frontend in JSON
+            data = request.get_json()
+            email = data.get('email')
+            password = data.get('password')
  
-        # Extract email and password
-        email = data.get('email')
-        password = data.get('password')
+            if not email or not password:
+                return {'error': 'Email and password are required'}, 400
  
-        if not email or not password:
-            return {'error': 'Email and password required'}, 400
+            # Fetch user by email
+            cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
+            user = cursor.fetchone()
  
-        # Fetch user by email
-        cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
-        user = cursor.fetchone()
+            if not user:
+                return {'error': 'Invalid credentials'}, 401
  
-        if not user:
-            return {'error': 'Invalid credentials'}, 401
+            stored_password = user[3]  # password
+            if password != stored_password:
+                return {'error': 'Invalid credentials'}, 401
  
-        # Check account status (assumes status is at index 6)
-        if user[6] == 'inactive':
-            return {'error': 'Account is inactive'}, 403
+            if user[6] == 'inactive':
+                return {'error': 'Account is inactive'}, 403
  
-        role = user[4]           # Role from users table (e.g., student or college_admin)
-        reference_id = user[5]   # Reference ID that maps to student_id or admin_id
+            user_id = user[0]
+            name = user[1]
+            role = user[4]
+            reference_id = user[5]
  
-        # If role is student
-        if role == 'student':
-            cursor.execute("SELECT student_id FROM student WHERE student_id = %s", (reference_id,))
-            result = cursor.fetchone()
-            student_id = result[0] if result else None
-            print(result[0])
+            # Role-specific lookups
+            phone = None
  
-            conn.close()
-            return {
-                'message': 'Login successful',
-                'role': role,
-                'user_id': user[0],
-                'student_id': student_id
-            }, 200
+            if role == 'student':
+                cursor.execute("SELECT phone FROM student WHERE student_id = %s", (reference_id,))
+                result = cursor.fetchone()
+                phone = result[0] if result else None
  
-        # If role is college admin
-        elif role == 'college_admin':
-            cursor.execute("SELECT college_id FROM college_admin WHERE admin_id = %s", (reference_id,))
-            result = cursor.fetchone()
-            college_id = result[0] if result else None
-            print(result[0])
+                return {
+                    'message': 'Login successful',
+                    'role': role,
+                    'user_id': user_id,
+                    'student_id': reference_id,
+                    'name': name,
+                    'email': email,
+                    'phone': phone
+                }, 200
  
-            conn.close()
-            return {
-                'message': 'Login successful',
-                'role': role,
-                'user_id': user[0],
-                'college_id': college_id,
-            }, 200
-        elif role == 'superadmin':
-            cursor.execute("SELECT id FROM super_admin WHERE id = %s", (reference_id,))
-            result = cursor.fetchone()
-            id = result[0] if result else None
-            print(result[0])
+            elif role == 'college_admin':
+                cursor.execute("SELECT phone, college_id FROM college_admin WHERE admin_id = %s", (reference_id,))
+                result = cursor.fetchone()
+                if result:
+                    phone, college_id = result
+                else:
+                    phone, college_id = None, None
  
-            conn.close()
-            return {
-                'message': 'Login successful',
-                'role': role,
-                'user_id': user[0],
-                'super_admin_id': id,
-            }, 200
+                return {
+                    'message': 'Login successful',
+                    'role': role,
+                    'user_id': user_id,
+                    'college_id': college_id,
+                    'name': name,
+                    'email': email,
+                    'phone': phone
+                }, 200
  
-        # If role is neither student nor college_admin nor super_admin
-        conn.close()
-        return {'error': 'Unknown role'}, 400
+            elif role == 'super_admin':
+                cursor.execute("SELECT phone FROM super_admin WHERE id = %s", (reference_id,))
+                result = cursor.fetchone()
+                phone = result[0] if result else None
+ 
+                return {
+                    'message': 'Login successful',
+                    'role': role,
+                    'user_id': user_id,
+                    'super_admin_id': reference_id,
+                    'name': name,
+                    'email': email,
+                    'phone': phone
+                }, 200
+ 
+            return {'error': 'Unknown role'}, 400
+ 
+        except Exception as e:
+            return {'error': str(e)}, 500
+ 
+        finally:
+            if conn:
+                conn.close()
+ 
 
 class LogoutAPI(Resource):
     def post(self):

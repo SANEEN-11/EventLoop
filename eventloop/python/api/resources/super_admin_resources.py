@@ -80,9 +80,6 @@ class StudentListAPI(Resource):
 
 
 
-from flask_restful import Resource
-import psycopg2
-from config import DB_CONFIG
 
 class CollegeAdminListAPI(Resource):
     def get(self):
