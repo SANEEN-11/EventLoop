@@ -70,15 +70,15 @@ class RegisterEventAPI(Resource):
         data = request.get_json()
         student_id = data.get('student_id')
         event_id = data.get('event_id')
-
+ 
         if not student_id or not event_id:
             return {'error': 'student_id and event_id are required'}, 400
-
+ 
         conn = None
         try:
             conn = psycopg2.connect(**DB_CONFIG)
             cursor = conn.cursor()
-
+ 
             # Check if already registered
             cursor.execute("""
                 SELECT registration_id FROM registration
@@ -87,15 +87,35 @@ class RegisterEventAPI(Resource):
             existing = cursor.fetchone()
             if existing:
                 return {'message': 'Already registered for this event'}, 200
-
-            # Register the student
+           
             cursor.execute("""
-                INSERT INTO registration (student_id, event_id, status)
-                VALUES (%s, %s, 'active')
-                RETURNING registration_id
+                SELECT registration_id FROM registration
+                WHERE student_id = %s AND event_id = %s AND status = 'inactive'
             """, (student_id, event_id))
-            registration_id = cursor.fetchone()[0]
-
+            inactive_row = cursor.fetchone()
+ 
+            cursor.execute("SELECT slots FROM event WHERE event_id = %s", (event_id,))
+            event_row = cursor.fetchone()
+            if not event_row:
+                return {'error': 'Event not found'}, 404
+           
+            if inactive_row:
+                # Re-activate existing registration
+                registration_id = inactive_row[0]
+                cursor.execute("""
+                    UPDATE registration
+                    SET status = 'active'
+                    WHERE registration_id = %s
+                """, (registration_id,))
+            else:
+                # New registration
+                cursor.execute("""
+                    INSERT INTO registration (student_id, event_id, status)
+                    VALUES (%s, %s, 'active')
+                    RETURNING registration_id
+                """, (student_id, event_id))
+                registration_id = cursor.fetchone()[0]
+ 
             # Decrease available slots in event table
             cursor.execute("""
                 UPDATE event SET slots = slots - 1
@@ -104,23 +124,24 @@ class RegisterEventAPI(Resource):
             if cursor.rowcount == 0:
                 conn.rollback()
                 return {'error': 'No available slots'}, 400
-
+ 
             conn.commit()
-
+ 
             return {
                 'message': 'Registration successful',
                 'registration_id': registration_id
             }, 200
-
+ 
         except Exception as e:
             if conn:
                 conn.rollback()
             return {'error': f'Registration failed: {str(e)}'}, 500
-
+ 
         finally:
             if conn:
                 conn.close()
-
+ 
+ 
 
 class RegdUpcomingEventsAPI(Resource):
     def get(self, student_id):
@@ -339,7 +360,7 @@ class EditStudentAPI(Resource):
 
     
 class ViewContactAPI(Resource):
-    def get(self,event_id):
+    def get(self, event_id):
         try:
             if not event_id:
                 return {'error': 'event_id is required as query param'}, 400
@@ -347,18 +368,16 @@ class ViewContactAPI(Resource):
             conn = psycopg2.connect(**DB_CONFIG)
             cursor = conn.cursor()
 
-            
-            cursor.execute("SELECT created_by FROM event WHERE event_id = %s", (event_id,))
+            # Check if event exists and is active
+            cursor.execute("SELECT created_by FROM event WHERE event_id = %s AND status = 'active'", (event_id,))
             admin_result = cursor.fetchone()
 
             if not admin_result:
-                return {'error': 'Event not found'}, 404
+                return {'error': 'Active event not found'}, 404
 
             admin_id = admin_result[0]
-            
 
-
-            
+            # Get admin's phone number if approved
             cursor.execute("SELECT phone FROM college_admin WHERE admin_id = %s AND status = 'active'", (admin_id,))
             phone_result = cursor.fetchone()
 
@@ -367,24 +386,18 @@ class ViewContactAPI(Resource):
 
             phone = phone_result[0]
 
-        
-
-            
+            # Get admin's email from users table
             cursor.execute("""
                 SELECT email FROM users 
                 WHERE role = 'college_admin' AND reference_id = %s AND status = 'active'
             """, (admin_id,))
             email_result = cursor.fetchone()
-
-            
             cursor.close()
 
             if not email_result:
                 return {'error': 'Admin email not found'}, 404
 
             email = email_result[0]
-            
-
 
             return {
                 'email': email,
@@ -393,3 +406,35 @@ class ViewContactAPI(Resource):
 
         except Exception as e:
             return {'error': str(e)}, 500
+
+class CheckRegistrationAPI(Resource):
+    def post(self):
+        data = request.get_json()
+        student_id = data.get('student_id')
+        event_id = data.get('event_id')
+ 
+        if not student_id or not event_id:
+            return {'error': 'student_id and event_id are required'}, 400
+ 
+        conn = None
+        try:
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+ 
+            cursor.execute("""
+                SELECT registration_id FROM registration
+                WHERE student_id = %s AND event_id = %s AND status = 'active'
+            """, (student_id, event_id))
+           
+            reg = cursor.fetchone()
+           
+            return {'registered': reg is not None}, 200
+ 
+        except Exception as e:
+            return {'error': f'Check registration failed: {str(e)}'}, 500
+ 
+        finally:
+            if conn:
+                conn.close()
+ 
+ 

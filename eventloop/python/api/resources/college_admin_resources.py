@@ -326,7 +326,8 @@ class CollegeAdminViewEventsAPI(Resource):
                     'title': e[1],
                     'start_datetime': e[2].isoformat(),
                     'end_datetime': e[3].isoformat(),
-                    'slots': e[4],
+                    'slots': e[4]
+                    
                 })
 
             return {'events': result}, 200

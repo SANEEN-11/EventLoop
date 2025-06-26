@@ -19,6 +19,7 @@ def initialize_routes(api):
     api.add_resource(EditStudentAPI, '/editstudent/<int:user_id>') #Edit student 
     api.add_resource(RegisterStudentAPI, '/registerstudent') #Student signup
     api.add_resource(ViewContactAPI, '/viewcontact/<event_id>') #view contact of event organizer
+    api.add_resource(CheckRegistrationAPI, '/checkregistration')
     
     #3.collegeadmin-college_admin_resources-needs to be added
     api.add_resource(CollegeAdminCreateEventAPI, '/collegeadmincreateevent')

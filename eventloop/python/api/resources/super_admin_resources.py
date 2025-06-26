@@ -429,6 +429,7 @@ class CollegeAdminApprovalAPI(Resource):
             
            
             cursor.execute("UPDATE college_admin SET status = %s WHERE admin_id = %s", (status, admin_id))
+            cursor.execute("UPDATE users SET status = %s WHERE reference_id = %s AND role = 'college_admin'", (status, admin_id))
             conn.commit()
             cursor.close()
 

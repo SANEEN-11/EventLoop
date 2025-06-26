@@ -4,46 +4,44 @@ from config import DB_CONFIG
 from flask import Flask, request
 
 
-
 class LoginAPI(Resource):
     def post(self):
         conn = None
         try:
             conn = psycopg2.connect(**DB_CONFIG)
             cursor = conn.cursor()
-
+ 
             data = request.get_json()
             email = data.get('email')
             password = data.get('password')
-
+ 
             if not email or not password:
                 return {'error': 'Email and password are required'}, 400
-
+ 
             cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
             user = cursor.fetchone()
-
+ 
             if not user:
                 return {'error': 'Invalid credentials'}, 401
-
+ 
             stored_password = user[3]
             if password != stored_password:
                 return {'error': 'Invalid credentials'}, 401
-
+ 
             if user[6] == 'inactive':
                 return {'error': 'Account is inactive'}, 403
-
+ 
             user_id = user[0]
             name = user[1]
             role = user[4]
             reference_id = user[5]
-
             phone = None
-
+ 
             if role == 'student':
                 cursor.execute("SELECT phone FROM student WHERE student_id = %s", (reference_id,))
                 result = cursor.fetchone()
                 phone = result[0] if result else None
-
+ 
                 return {
                     'message': 'Login successful',
                     'role': role,
@@ -53,15 +51,19 @@ class LoginAPI(Resource):
                     'email': email,
                     'phone': phone
                 }, 200
-
+ 
             elif role == 'college_admin':
-                cursor.execute("SELECT phone, college_id FROM college_admin WHERE admin_id = %s", (reference_id,))
+                cursor.execute("SELECT phone, college_id, status FROM college_admin WHERE admin_id = %s", (reference_id,))
                 result = cursor.fetchone()
+ 
                 if result:
-                    phone, college_id = result
+                    phone, college_id, admin_status = result
                 else:
-                    phone, college_id = None, None
-
+                    return {'error': 'College admin not found'}, 404
+ 
+                if admin_status != 'active':
+                    return {'error': f'Your account is {admin_status}. Access denied.'}, 403
+ 
                 return {
                     'message': 'Login successful',
                     'role': role,
@@ -71,7 +73,7 @@ class LoginAPI(Resource):
                     'email': email,
                     'phone': phone
                 }, 200
-
+ 
             elif role == 'superadmin':
                 return {
                     'message': 'Login successful',
@@ -81,15 +83,17 @@ class LoginAPI(Resource):
                     'name': name,
                     'email': email
                 }, 200
-
+ 
             return {'error': 'Unknown role'}, 400
-
+ 
         except Exception as e:
             return {'error': str(e)}, 500
-
+ 
         finally:
             if conn:
                 conn.close()
+
+ 
  
 
 class LogoutAPI(Resource):
@@ -144,7 +148,7 @@ class ViewProfileAPI(Resource):
                     'city': city,
                     'state': state,
                     'pincode': pincode,
-                    'year_ofstudy': year,
+                    'year of study': year,
                     'password': password
                 })
 
@@ -188,14 +192,15 @@ class ViewEventsAPI(Resource):
         try:
             conn = psycopg2.connect(**DB_CONFIG)
             cursor = conn.cursor()
-           
 
-            # Get all events (no joins)
+            # Get all events with college name and location
             cursor.execute("""
-                SELECT event_id, title, start_datetime, end_datetime,
-                       description, slots,status, college_id
-                FROM event
-                ORDER BY start_datetime ASC
+                SELECT e.event_id, e.title, e.start_datetime, e.end_datetime,
+                       e.description, e.slots, e.status, e.college_id,
+                       c.name AS college_name, c.location
+                FROM event e
+                JOIN college c ON e.college_id = c.college_id
+                ORDER BY e.start_datetime ASC
             """)
             events = cursor.fetchall()
 
@@ -206,10 +211,12 @@ class ViewEventsAPI(Resource):
                     'title': e[1],
                     'start_datetime': e[2].isoformat(),
                     'end_datetime': e[3].isoformat(),
-                    'poster_url': e[4],
+                    'description': e[4],
                     'slots': e[5],
                     'status': e[6],
-                    'college_id': e[7]
+                    'college_id': e[7],
+                    'college_name': e[8],
+                    'college_location': e[9]
                 })
 
             return {'events': result}, 200
@@ -221,47 +228,52 @@ class ViewEventsAPI(Resource):
             if conn:
                 conn.close()
 
+
        
     
 class ListEventDetailsAPI(Resource):
     def get(self, event_id):
         if not event_id:
-            return {'error': 'Event ID is required'}, 400   
+            return {'error': 'Event ID is required'}, 400
+
         conn = None
         try:
             conn = psycopg2.connect(**DB_CONFIG)
             cursor = conn.cursor()
- 
+
+            # Join event with college to get name and location
             cursor.execute("""
-                SELECT title, start_datetime, end_datetime, description, slots, status,college_id
-                FROM event
-                WHERE event_id = %s
+                SELECT e.title, e.start_datetime, e.end_datetime,
+                       e.description, e.slots, e.status, e.college_id,
+                       c.name AS college_name, c.location
+                FROM event e
+                JOIN college c ON e.college_id = c.college_id
+                WHERE e.event_id = %s
             """, (event_id,))
-            events = cursor.fetchone()
+            event = cursor.fetchone()
             cursor.close()
- 
-            if not events:
+
+            if not event:
                 return {'error': 'Event not found'}, 404
 
- 
-            return{
-                'title': events[0],
-                'start_datetime': events[1].isoformat(),
-                'end_datetime': events[2].isoformat(),
-                'description': events[3],
-                'slots': events[4],
-                'status': events[5],
-                'college_id': events[6]
+            return {
+                'title': event[0],
+                'start_datetime': event[1].isoformat(),
+                'end_datetime': event[2].isoformat(),
+                'description': event[3],
+                'slots': event[4],
+                'status': event[5],
+                'college_id': event[6],
+                'college_name': event[7],
+                'college_location': event[8]
             }, 200
 
- 
         except Exception as e:
             return {'error': f'Failed to fetch event: {str(e)}'}, 500
- 
+
         finally:
             if conn:
                 conn.close()
-
 
 class RegisteredParticipantsAPI(Resource):
     def get(self, user_id, event_id):
