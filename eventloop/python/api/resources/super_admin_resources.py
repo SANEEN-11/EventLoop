@@ -347,68 +347,7 @@ class DeleteCollegeAPI(Resource):
             if conn:
                 conn.close()
 
-        conn = None
-        cursor = None
-        try:
-            # Step 1: Get college name from query parameters
-            name = request.args.get('name')
-            if not name:
-                return {'error': 'college_name is required as a query parameter'}, 400
-
-            conn = psycopg2.connect(**DB_CONFIG)
-            cursor = conn.cursor()
-
-            # Step 2: Get college_id from college name
-            cursor.execute("SELECT college_id FROM college WHERE name = %s", (name,))
-            row = cursor.fetchone()
-            if not row:
-                return {'error': 'No college found with the given name'}, 404
-
-            college_id = row[0]
-
-            # Step 3: Deactivate all admins in college_admin table
-            cursor.execute(
-                "UPDATE college_admin SET status = 'inactive' WHERE college_id = %s",
-                (college_id,)
-            )
-            print(college_id)
-            # Step 4: Get all admin_ids that were just deactivated
-            cursor.execute(
-                "SELECT admin_id FROM college_admin WHERE college_id = %s",
-                (college_id,)
-            )
-            admin_rows = cursor.fetchall()
-            if not admin_rows:
-                return {'error': 'No admins found for this college_id'}, 404
-
-            admin_ids = [row[0] for row in admin_rows]
-
-            # Step 5: Deactivate corresponding users
-            cursor.execute(
-                """
-                UPDATE users
-                SET status = 'inactive'
-                WHERE reference_id = ANY(%s) AND role = 'college_admin'
-                """,
-                (admin_ids,)
-            )
-            print(f"{cursor.rowcount} college_admin rows updated")
-
-            conn.commit()
-            return {
-                'message': f'{len(admin_ids)} college_admin(s) deactivated in both tables successfully'
-            }, 200
-
-        except Exception as e:
-            if conn:
-                conn.rollback()
-            return {'error': 'An internal error occurred: ' + str(e)}, 500
-
-        finally:
-            if cursor:
-                cursor.close()
-            if conn:
-                conn.close()
+        
 
 class DeleteAdmin_StudentsAPI(Resource):
     

@@ -139,7 +139,7 @@ class RegdUpcomingEventsAPI(Resource):
  
             # Step 3: Fetch upcoming registered events
             cursor.execute("""
-                SELECT e.title, e.start_datetime, e.end_datetime, e.slots, e.status
+                SELECT e.event_id, e.poster_url
                 FROM registration r
                 JOIN event e ON r.event_id = e.event_id
                 WHERE r.student_id = %s AND e.start_datetime >= %s
@@ -153,7 +153,7 @@ class RegdUpcomingEventsAPI(Resource):
             for row in events:
                 result.append({
                     'event_id': row[0],
-                    'poster_url':row[1].isoformat(),  
+                    'poster_url':row[1]
             })
  
             return {'upcoming_events': result}, 200
