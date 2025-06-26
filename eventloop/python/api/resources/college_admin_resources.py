@@ -62,6 +62,10 @@ class CollegeAdminCreateEventAPI(Resource):
  
     
 
+
+
+
+
 class CollegeDashboardAPI(Resource):
     def get(self, user_id):
         if not user_id:
@@ -71,62 +75,59 @@ class CollegeDashboardAPI(Resource):
         cursor = conn.cursor(cursor_factory=DictCursor)
 
         try:
-            # Check if user exists and is a college admin
+            # Step 1: Check if the user is a valid college admin
             cursor.execute("SELECT * FROM users WHERE user_id = %s", (user_id,))
             user = cursor.fetchone()
 
             if not user or user['role'] != 'college_admin':
                 return {'error': 'Unauthorized access'}, 403
 
-            # Get college admin details
+            # Step 2: Get admin details
             cursor.execute("SELECT * FROM college_admin WHERE admin_id = %s", (user['reference_id'],))
             admin = cursor.fetchone()
 
             if not admin:
                 return {'error': 'College admin not found'}, 404
 
-            # Fetch all events created by this admin
+            college_id = admin['college_id']
+            now = datetime.now()
+
+            # Step 3: Fetch all active events from the same college
             cursor.execute("""
-                SELECT event_id, title, start_datetime, status
+                SELECT event_id, title, start_datetime, end_datetime, status
                 FROM event
-                WHERE created_by = %s
+                WHERE college_id = %s AND status = 'active'
                 ORDER BY start_datetime DESC
-            """, (user_id,))
+            """, (college_id,))
             all_events = cursor.fetchall()
 
-            now = datetime.now()
             total_events = len(all_events)
             upcoming_events = 0
             past_events = 0
-
             event_list = []
-            for event in all_events:
-                event_id = event['event_id']
-                title = event['title']
-                status = event['status']
 
-                # Ensure datetime is parsed correctly
+            for event in all_events:
                 start_dt = event['start_datetime']
+                end_dt = event['end_datetime']
                 if isinstance(start_dt, str):
                     start_dt = datetime.fromisoformat(start_dt)
+                if isinstance(end_dt, str):
+                    end_dt = datetime.fromisoformat(end_dt)
 
-                date = start_dt.strftime('%d/%m/%Y')
-
-                
                 if start_dt > now:
                     upcoming_events += 1
-                else:
+                elif end_dt < now:
                     past_events += 1
 
                 event_list.append({
-                    'event_id': event_id,
-                    'title': title,
-                    'date': date,
-                    'status': status
+                    'event_id': event['event_id'],
+                    'title': event['title'],
+                    'date': start_dt.strftime('%d/%m/%Y'),
+                    'status': event['status']
                 })
 
             return {
-                'college_id': admin['college_id'],
+                'college_id': college_id,
                 'total_events': total_events,
                 'upcoming_events': upcoming_events,
                 'past_events': past_events,
@@ -525,12 +526,13 @@ class MyEventSummaryAPI(Resource):
             admin_id = ref[0]
             cursor.execute("""
                 SELECT
-                    COUNT(*) AS total,
-                    COUNT(*) FILTER (WHERE start_datetime > NOW()) AS upcoming,
-                    COUNT(*) FILTER (WHERE end_datetime < NOW()) AS elapsed
+                    COUNT(*) FILTER (WHERE status = 'active') AS total,
+                    COUNT(*) FILTER (WHERE start_datetime > NOW() AND status = 'active') AS upcoming,
+                    COUNT(*) FILTER (WHERE end_datetime < NOW() AND status = 'active') AS elapsed
                 FROM event
                 WHERE created_by = %s
             """, (admin_id,))
+
 
             result = cursor.fetchone()
             cursor.close()
@@ -544,3 +546,88 @@ class MyEventSummaryAPI(Resource):
 
         except Exception as e:
             return {'error': str(e)}, 500            
+
+class ElapsedCollegeEventsAPI(Resource):
+    def get(self, college_id):
+        try:
+            if not college_id:
+                return {'error': 'college_id is required'}, 400
+
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            current_time = datetime.now()
+
+            cursor.execute("""
+                SELECT event_id, title, start_datetime, end_datetime, slots
+                FROM event
+                WHERE college_id = %s
+                  AND end_datetime < %s
+                  AND status = 'active'
+                ORDER BY end_datetime DESC
+            """, (college_id, current_time))
+
+            events = cursor.fetchall()
+
+            event_list = []
+            for event in events:
+                event_list.append({
+                    'event_id': event[0],
+                    'title': event[1],
+                    'start_date': event[2].strftime('%Y-%m-%d'),
+                    'end_date': event[3].strftime('%Y-%m-%d'),
+                    'slots': event[4]
+                })
+
+            cursor.close()
+            conn.close()
+
+            return {
+                'elapsed_events': event_list,
+            }, 200
+
+        except Exception as e:
+            return {'error': str(e)}, 500
+
+
+class UpcomingCollegeEventsAPI(Resource):
+    def get(self, college_id):
+        try:
+            if not college_id:
+                return {'error': 'college_id is required'}, 400
+
+            conn = psycopg2.connect(**DB_CONFIG)
+            cursor = conn.cursor()
+
+            current_time = datetime.now()
+
+            cursor.execute("""
+                SELECT event_id, title, start_datetime, end_datetime, slots
+                FROM event
+                WHERE college_id = %s
+                  AND start_datetime > %s
+                  AND status = 'active'
+                ORDER BY start_datetime ASC
+            """, (college_id, current_time))
+
+            events = cursor.fetchall()
+
+            event_list = []
+            for event in events:
+                event_list.append({
+                    'event_id': event[0],
+                    'title': event[1],
+                    'start_date': event[2].strftime('%Y-%m-%d'),
+                    'end_date': event[3].strftime('%Y-%m-%d'),
+                    'slots': event[4]
+                })
+
+            cursor.close()
+            conn.close()
+
+            return {
+                'upcoming_events': event_list,
+            }, 200
+
+        except Exception as e:
+            return {'error': str(e)}, 500

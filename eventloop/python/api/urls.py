@@ -31,9 +31,11 @@ def initialize_routes(api):
     api.add_resource(MyEventUpcomingAPI, '/myeventupcoming/<int:user_id>')
     api.add_resource(MyEventElapsedAPI, '/myeventelapsed/<int:user_id>')
     api.add_resource(MyEventSummaryAPI, '/myeventsummary/<int:user_id>')
+    api.add_resource(UpcomingCollegeEventsAPI,'/collegeadminviewupcomingevent/<int:college_id>')
+    api.add_resource(ElapsedCollegeEventsAPI,'/collegeadminviewelapsedevent/<int:college_id>')
 
 
-    4.#Superadmin-admin_resources- needs to be added
+    #4.Superadmin-admin_resources- needs to be added
     api.add_resource(ListCollegeAPI, '/listcollege')
     api.add_resource(SuperAdminDashboardAPI, '/superadmindashboard/<int:user_id>') #superadmin dashboard
     api.add_resource(SuperAdminCreateEventAPI,'/superadmincreateevent')#superadmin create event
