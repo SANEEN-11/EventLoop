@@ -1,0 +1,50 @@
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import Login from "./pages/Login";
+import UserOrCollege from "./pages/UserOrCollege";
+import UserSignup from "./pages/UserSignup";
+import Search from "./pages/Search";
+import ManageUsers from "./pages/Manageuser";
+import Managecollege from "./pages/Managecollege";
+import Manageevent from "./pages/Manageevent";
+import SUPERADMIN from "./pages/SUPERADMIN";
+import CollegeAdmin from "./pages/CollegeAdmin";
+import EventView from "./pages/EventView";
+import CreateEvent from "./pages/CreateEvent";
+import CollegeAdminSignup from "./pages/CollegeAdminSignup";
+import UserProfile from "./pages/UserProfile";
+import SuperAdminCreateEvent from "./pages/SuperAdminCreateEvent";
+import CollegeAdminProfile from "./pages/CollegeAdminProfile";
+import CollegeAdminEventView from "./pages/CollegeAdminEventView";
+import AddCollegeAdmin from "./pages/AddCollegeAdmin";
+import PastEvents from "./pages/PastEvents";
+import EventViewCA from "./pages/EventViewCA";
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Login />} />
+        <Route path="/userorcollege" element={<UserOrCollege />} />
+        <Route path="/usersignup" element={<UserSignup />} />
+        <Route path="/search" element={<Search />} />
+        <Route path="/manageuser" element={<ManageUsers />} />
+        <Route path="/managecollege" element={<Managecollege />} />
+        <Route path="/manageevent" element={<Manageevent />} />
+        <Route path="/superadmin" element={<SUPERADMIN />} />
+        <Route path="/collegeadmin" element={<CollegeAdmin />} />
+        <Route path="/eventview/:id" element={<EventView />} />
+        <Route path="/eventcreate" element={<CreateEvent />} />
+        <Route path="/collegeadminsignup" element={<CollegeAdminSignup />} />
+        <Route path="/userprofile" element={<UserProfile />} />
+        <Route path="/saeventcreate" element={<SuperAdminCreateEvent />} />
+        <Route path="/collegeadminprofile" element={<CollegeAdminProfile />} />
+        <Route path="/caeventview" element={<CollegeAdminEventView />} />
+        <Route path="/addcollegeadmin" element={<AddCollegeAdmin />} />
+        <Route path="/pastevents" element={<PastEvents />} />
+        <Route path="/eventviewca/:id" element={<EventViewCA />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;

@@ -1,0 +1,96 @@
+/* body {
+  background-color: #f9fafa;
+  font-family: 'Segoe UI', sans-serif;
+  padding-top: 60px;
+}
+
+.topbar {
+  background-color: #000;
+  color: #fff;
+  padding: 10px 20px;
+    position: fixed;
+  top: 0;
+  width: 100%;
+  z-index: 1050;
+}
+
+.sidebar {
+  min-height: 100vh;
+  background-color: #fff;
+  border-right: 1px solid #dee2e6;
+  padding-top: 20px;
+}
+
+.sidebar a {
+  padding: 12px 20px;
+  display: block;
+  color: #000;
+  text-decoration: none;
+}
+
+.sidebar a.active,
+.sidebar a:hover {
+  background-color: #e8f0fe;
+  color: #0d6efd;
+  border-left: 4px solid #0d6efd;
+  font-weight: 500;
+}
+.nav-tabs .nav-link {
+  color: black; 
+}
+
+.nav-tabs .nav-link.active,
+.nav-tabs .nav-link:hover {
+  color: #0d6efd;
+  border-color: #0d6efd #0d6efd transparent;
+  font-weight: 600;
+}
+
+.content-wrapper {
+  padding: 20px;
+}
+
+.btn-icon {
+  border: none;
+  background: transparent;
+  color: green;
+}
+
+.btn-icon:hover {
+  color: #006400;
+}
+
+.btn-delete {
+  color: red;
+}
+
+.btn-delete:hover {
+  color: #b22222;
+}
+
+.add-btn {
+  background-color: #ffc107 !important;
+  border: none;
+  color: #000;
+}
+
+.add-btn:hover {
+  background-color: #daa710 !important;
+}
+
+.table-scroll-wrapper {
+  max-height: 485px;
+  overflow-y: hidden;
+  transition: overflow 2ms;
+}
+
+.table-scroll-wrapper:hover {
+  overflow-y: auto;
+}
+
+.table thead th {
+  position: sticky;
+  top: 0;
+  background-color: #f8f9fa;
+  z-index: 1;
+} */
