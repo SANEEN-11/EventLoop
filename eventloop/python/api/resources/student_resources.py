@@ -132,14 +132,14 @@ class RegdUpcomingEventsAPI(Resource):
             cursor = conn.cursor()
  
             # Step 1: Get student_id from user_id
-
+ 
  
             # Step 2: Get today's date
             today = datetime.now()
  
             # Step 3: Fetch upcoming registered events
             cursor.execute("""
-                SELECT e.title, e.start_datetime, e.end_datetime, e.slots, e.status
+                SELECT e.event_id, e.poster_url
                 FROM registration r
                 JOIN event e ON r.event_id = e.event_id
                 WHERE r.student_id = %s AND e.start_datetime >= %s
@@ -153,7 +153,7 @@ class RegdUpcomingEventsAPI(Resource):
             for row in events:
                 result.append({
                     'event_id': row[0],
-                    'poster_url':row[1].isoformat(),  
+                    'poster_url':row[1] 
             })
  
             return {'upcoming_events': result}, 200
@@ -165,27 +165,32 @@ class RegdUpcomingEventsAPI(Resource):
             if conn:
                 conn.close()
  
+ 
     
+
 class ShowPastEventsAPI(Resource):
-    def get(self,student_id):
+    def get(self, student_id):
         if not student_id:
-            return{"error":"student_id is required"},400
+            return {"error": "student_id is required"}, 400
+
         conn = None
         try:
             conn = psycopg2.connect(**DB_CONFIG)
             cursor = conn.cursor()
-            today=datetime.now()
-           
+            today = datetime.now()
+
             cursor.execute("""
-                SELECT e.event_id, e.title, e.start_datetime, e.end_datetime, e.tags,e.created_by
+                SELECT e.event_id, e.title, e.start_datetime, e.end_datetime, e.tags, e.created_by
                 FROM registration r
                 JOIN event e ON r.event_id = e.event_id
-                WHERE r.student_id = %s AND e.end_datetime < %s
-            """, (student_id,today))
-           
+                WHERE r.student_id = %s
+                  AND e.end_datetime < %s
+                  AND e.status = 'active'
+            """, (student_id, today))
+
             rows = cursor.fetchall()
             cursor.close()
- 
+
             past_events = [
                 {
                     "event_id": row[0],
@@ -196,11 +201,12 @@ class ShowPastEventsAPI(Resource):
                     "created_by": row[5]
                 } for row in rows
             ]
- 
+
             return {"past_events": past_events}, 200
- 
+
         except Exception as e:
             return {'error': str(e)}, 500
+
  
 
       
@@ -333,66 +339,57 @@ class EditStudentAPI(Resource):
 
     
 class ViewContactAPI(Resource):
-    def get(self, event_id):
+    def get(self,event_id):
         try:
-            print("Testing!")
             if not event_id:
                 return {'error': 'event_id is required as query param'}, 400
- 
+
             conn = psycopg2.connect(**DB_CONFIG)
             cursor = conn.cursor()
- 
-           
+
+            
             cursor.execute("SELECT created_by FROM event WHERE event_id = %s", (event_id,))
             admin_result = cursor.fetchone()
-            print(admin_result)
- 
+
             if not admin_result:
                 return {'error': 'Event not found'}, 404
- 
+
             admin_id = admin_result[0]
-           
- 
- 
-           
+            
+
+
+            
             cursor.execute("SELECT phone FROM college_admin WHERE admin_id = %s AND status = 'active'", (admin_id,))
             phone_result = cursor.fetchone()
- 
+
             if not phone_result:
                 return {'error': 'Admin not approved or not found'}, 404
- 
+
             phone = phone_result[0]
- 
-           
- 
-           
+
+        
+
+            
             cursor.execute("""
-                SELECT email FROM users
+                SELECT email FROM users 
                 WHERE role = 'college_admin' AND reference_id = %s AND status = 'active'
             """, (admin_id,))
             email_result = cursor.fetchone()
- 
-           
+
+            
             cursor.close()
- 
+
             if not email_result:
                 return {'error': 'Admin email not found'}, 404
- 
+
             email = email_result[0]
-           
- 
- 
+            
+
+
             return {
                 'email': email,
                 'phone': phone
             }, 200
- 
+
         except Exception as e:
             return {'error': str(e)}, 500
- 
-
-
-
-
-
-
