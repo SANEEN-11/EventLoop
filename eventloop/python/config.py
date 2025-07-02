@@ -10,3 +10,4 @@ DB_CONFIG = {
     "user": os.getenv("DB_USERNAME"),
     "password": os.getenv("PASSWORD")
 }
+#
