@@ -11,7 +11,7 @@ function Search() {
  
   useEffect(() => {
     axios
-      .get("http://192.168.30.202:5000/viewevents")
+      .get("http://127.0.0.1:5000/viewevents")
       .then((response) => {
         if (response.data.events) {
           setEvents(response.data.events);

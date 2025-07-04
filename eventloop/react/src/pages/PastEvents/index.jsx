@@ -16,7 +16,7 @@ const PastEvents = () => {
  
  
   if (student_id) {
-    axios.get(`http://130.0.0.1:5000/showpastevents/${student_id}`)
+    axios.get(`http://127.0.0.1:5000/showpastevents/${student_id}`)
       .then((response) => {
         const { past_events } = response.data;
  
