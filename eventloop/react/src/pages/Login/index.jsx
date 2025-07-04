@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { toast } from 'react-toastify';
 import axios from "axios";
 import loginBg from "../../assets/loginBg.png";
 
@@ -52,10 +53,7 @@ const Login = () => {
         "Login failed:",
         error.response?.data?.error || error.message
       );
-      alert(
-        error.response?.data?.error ||
-        "Login failed. Please check your credentials."
-      );
+      toast.error("Invalid credentials");
     }
   };
 
@@ -75,7 +73,7 @@ const Login = () => {
         {/* Right side with form */}
         <div className="col-lg-6 d-flex align-items-center">
           <div className="col-lg-8 mx-auto">
-            <h1 className="text-center mb-4">EVENTLOOP</h1>
+            <h1 className="custom-login"style={{ fontFamily: 'Poppins, sans-serif' }}>EVENTLOOP</h1>
             <form onSubmit={onSubmit}>
               <div className="mb-3">
                 <label htmlFor="email" className="form-label">
@@ -109,13 +107,13 @@ const Login = () => {
                 />
               </div>
               <div className="d-grid gap-2">
-                <button type="submit" className="btn btn-primary btn-lg">
+                <button type="submit" className="btn btn-primary btn-lg custom-login-btn">
                   Login
                 </button>
               </div>
             </form>
             <div className="mt-3 text-center">
-              <Link to="/userorcollege">New to Eventloop? Register here.</Link>
+              <Link to="/userorcollege" style={{color:"black"}}>New to Eventloop? Register here.</Link>
             </div>
           </div>
         </div>
