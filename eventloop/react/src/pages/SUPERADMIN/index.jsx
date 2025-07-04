@@ -44,8 +44,9 @@ function Superadmin() {
       <Navbar showProfile={false} />
       <div className="container-fluid" style={{marginTop: '65px'}}>
         <div className="row">
-          <div className="col-12 col-md-3 col-lg-2 border-end min-vh-100">
-            <nav className="nav flex-column px-3 pt-5">
+          <div className="col-12 col-md-3 col-lg-2 border-end min-vh-100 "
+           style={{ overflowY: "hidden" }}>
+            <nav className="nav flex-column  pt-3 ">
               <div className="d-flex align-items-center gap-2 mb-4">
                 <img src={dashboard} width="32" alt="Dashboard" />
                 <Link className="nav-link active" to="/superadmin">
@@ -76,7 +77,7 @@ function Superadmin() {
           <div className="col-12 col-md-9 col-lg-10 px-4 pt-4 main-content">
             <div className="row g-4">
  
-              <div className="col-md-3">
+              <div className="col-md-4">
                 <div
                   className="card shadow-sm p-3 d-flex flex-row justify-content-between align-items-center"
                   style={{ borderRadius: "20px", height: "100px" }}
@@ -101,7 +102,7 @@ function Superadmin() {
  
  
  
-              <div className="col-md-3">
+              <div className="col-md-4">
                 <div
                   className="card shadow-sm p-3 d-flex flex-row justify-content-between align-items-center"
                   style={{ borderRadius: "20px", height: "100px" }}
@@ -125,7 +126,7 @@ function Superadmin() {
               </div>
  
  
-              <div className="col-md-3">
+              <div className="col-md-4">
                 <div
                   className="card shadow-sm p-3 d-flex flex-row justify-content-between align-items-center"
                   style={{ borderRadius: "20px", height: "100px" }}
@@ -149,28 +150,7 @@ function Superadmin() {
               </div>
  
  
-              <div className="col-md-3">
-                <div
-                  className="card shadow-sm p-3 d-flex flex-row justify-content-between align-items-center"
-                  style={{ borderRadius: "20px", height: "100px" }}
-                >
-                  <div>
-                    <h4 className="mb-0 fw-bold">{stats.total_cancelled}</h4>
-                    <small className="text-muted">Total Cancelled</small>
-                  </div>
- 
- 
-                  <img
-                    src={cancelled}
-                    alt="Total Cancelled"
-                    style={{
-                      width: "50px",
-                      height: "50px",
-                      objectFit: "contain",
-                    }}
-                  />
-                </div>
-              </div>
+              
  
  
  

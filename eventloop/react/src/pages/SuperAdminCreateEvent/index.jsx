@@ -1,7 +1,7 @@
 import { useState } from "react";
 import "./style.css";
 import Navbar from "../../component/Navbar";
-
+import { useNavigate } from "react-router";
 const SuperAdminCreateEvent = () => {
   const [tagsVisible, setTagsVisible] = useState(true);
   const [selectedTags, setSelectedTags] = useState([]);
@@ -16,6 +16,8 @@ const SuperAdminCreateEvent = () => {
   const [poster, setPoster] = useState(null);
   const [slots, setSlots] = useState(100);
   const [collegeName, setCollegeName] = useState("");
+  const [zoom, setZoom] = useState(1);
+  const navigate = useNavigate();
 
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
@@ -93,7 +95,7 @@ const SuperAdminCreateEvent = () => {
         slots: parseInt(slots),
         poster_url: poster || "",
         created_by: 1,
-        college_name: collegeName,
+        college_id: selectedCollegeId,
       };
 
       const response = await fetch("http://localhost:5000/superadmincreateevent", {
@@ -107,6 +109,7 @@ const SuperAdminCreateEvent = () => {
       const result = await response.json();
       if (response.ok) {
         alert(`Event created successfully! Event ID: ${result.event_id}`);
+        navigate("/superadmin"); // ✅ add this line
       } else {
         alert(`Error: ${result.error || result.message || "Something went wrong"}`);
       }
@@ -131,7 +134,7 @@ const SuperAdminCreateEvent = () => {
     <>
       <Navbar />
       <div>
-        <section className="hero-section" style={{marginTop:"50px"}}>
+        <section className="hero-section" style={{ marginTop: "50px" }}>
           <h1 className="hero-title font-poppins">Create your Own Event</h1>
         </section>
         <main className="main-container">
@@ -261,9 +264,8 @@ const SuperAdminCreateEvent = () => {
                   {tags.map((tag) => (
                     <div
                       key={tag}
-                      className={`tag-item font-poppins ${
-                        selectedTags.includes(tag) ? "selected" : ""
-                      } ${tag === "debate" || tag === "workshop" ? tag : ""}`}
+                      className={`tag-item font-poppins ${selectedTags.includes(tag) ? "selected" : ""
+                        } ${tag === "debate" || tag === "workshop" ? tag : ""}`}
                       onClick={() => selectTag(tag)}
                     >
                       {tag}
@@ -276,28 +278,64 @@ const SuperAdminCreateEvent = () => {
             <div className="right-column col-10 offset-1">
               <div className="form-group poster-section">
                 <label className="form-label font-poppins">Event Poster</label>
+
                 <div
                   className="poster-upload"
-                  onClick={() =>
-                    document.getElementById("posterInput")?.click()
-                  }
+                  style={{
+                    aspectRatio: "9/16",
+                    width: "200px",
+                    overflow: "hidden",
+                    position: "relative"
+                  }}
+                  onClick={() => document.getElementById("posterInput")?.click()}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) =>
-                    e.key === "Enter" &&
-                    document.getElementById("posterInput")?.click()
+                    e.key === "Enter" && document.getElementById("posterInput")?.click()
                   }
                 >
                   {poster ? (
-                    <img
-                      src={poster}
-                      alt="Event Poster"
-                      className="w-full h-full object-cover rounded-md"
-                    />
+                    <div className="poster-preview-wrapper" style={{ width: "100%", height: "100%" }}>
+                      <img
+                        src={poster}
+                        alt="Event Poster"
+                        className="poster-preview-image"
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "cover",
+                          transform: `scale(${zoom})`,
+                          transformOrigin: "center center",
+                        }}
+                      />
+                      <button
+                        className="remove-poster-button"
+                        style={{ position: "absolute", top: "10px", right: "10px" }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPoster(null);
+                          setZoom(1);
+                        }}
+                      >
+                        ×
+                      </button>
+                    </div>
                   ) : (
-                    <div className="upload-icon">🖼️</div>
+                    <div
+                      className="upload-icon"
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      🖼️
+                    </div>
                   )}
                 </div>
+
                 <input
                   type="file"
                   id="posterInput"
@@ -305,7 +343,23 @@ const SuperAdminCreateEvent = () => {
                   style={{ display: "none" }}
                   onChange={handlePosterUpload}
                 />
+
+                {poster && (
+                  <div className="form-group mt-3">
+                    <label className="form-label font-poppins">Zoom Poster</label>
+                    <input
+                      type="range"
+                      min="0.5"
+                      max="2"
+                      step="0.1"
+                      value={zoom}
+                      onChange={(e) => setZoom(e.target.value)}
+                      className="form-range"
+                    />
+                  </div>
+                )}
               </div>
+
 
               <div className="form-group">
                 <label className="form-label font-poppins">Description</label>
@@ -319,10 +373,12 @@ const SuperAdminCreateEvent = () => {
             </div>
 
             <div className="form-actions">
-              <button className="btn btn-danger font-poppins">DELETE</button>
+              <button className="btn btn-danger font-poppins"
+              onClick={()=>navigate ("/search")}>DELETE</button>
               <button
                 className="btn btn-primary font-poppins"
                 onClick={handleSubmit}
+                
               >
                 CONFIRM
               </button>

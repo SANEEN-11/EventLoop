@@ -981,3 +981,55 @@ body,
 body {
     overflow-y: auto !important;
 }
+.poster-preview-wrapper {
+  position: relative;
+  width: 100%;
+  height: 350px;
+  border: 2px dashed #ccc;
+  border-radius: 8px;
+  overflow: hidden; /* KEY: Prevent image from overflowing */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #f9f9f9;
+  cursor: pointer;
+  transition: border-color 0.3s ease;
+}
+
+.poster-preview-wrapper:hover {
+  border-color: #FFA500;
+  background-color: #fff8f0;
+}
+
+/* Image inside the wrapper */
+.poster-preview-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.2s ease-in-out;
+  pointer-events: none; /* Prevent zoom hover from triggering clicks */
+}
+
+/* Zoom effect only visually contained */
+.poster-preview-wrapper:hover .poster-preview-image {
+  transform: scale(1.1); /* You can tweak the zoom level */
+}
+
+/* Remove button styling */
+.remove-poster-button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background-color: rgba(0, 0, 0, 0.6);
+  color: white;
+  border: none;
+  font-size: 18px;
+  padding: 4px 10px;
+  cursor: pointer;
+  border-radius: 4px;
+  z-index: 10;
+}
+
+.remove-poster-button:hover {
+  background-color: rgba(255, 0, 0, 0.7);
+}
