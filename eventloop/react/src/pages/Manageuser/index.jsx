@@ -25,7 +25,7 @@ const ManageUsers = () => {
   useEffect(() => {
     const fetchStudents = async () => {
       try {
-        const response = await axios.get("http://localhost:5000/liststudent");
+        const response = await axios.get("http://localhost:5000/liststudents");
         console.log("Students response:", response.data);
         setStudents(response.data.students);
         setFilteredStudents(response.data.students);
@@ -37,7 +37,7 @@ const ManageUsers = () => {
     const fetchCollegeAdmins = async () => {
       try {
         const response = await axios.get(
-          "http://localhost:5000/listcollegeadmin"
+          "http://localhost:5000/listcolleges"
         );
         console.log("Raw college admins response:", response.data);
 
