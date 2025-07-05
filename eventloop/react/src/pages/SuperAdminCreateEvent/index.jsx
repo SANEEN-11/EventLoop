@@ -358,7 +358,7 @@ const Create = () => {
             <div className="form-actions">
               <button
                 className="btn btn-danger font-poppins"
-                onClick={() => navigate("/collegeadmin")}
+                onClick={() => navigate("/superadmin")}
               >
                 DELETE
               </button>
