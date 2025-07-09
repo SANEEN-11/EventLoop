@@ -6,7 +6,7 @@ import poster from '../../assets/carousel1.jpeg';
 import axios from 'axios';
 import EditEventModal from '../../component/EditEventModal';
 
-function EventViewCA() {
+function MyEventViewCA() {
     const { id: event_id } = useParams();
     const user_id = localStorage.getItem('user_id');
 
@@ -135,4 +135,4 @@ function EventViewCA() {
     );
 }
 
-export default EventViewCA;
+export default MyEventViewCA;

@@ -36,7 +36,7 @@ function Sidebar({ isSuperAdmin = true, isCollegeAdmin = true, setViewMode, view
                     <>
                         <nav className="nav flex-column px-3 pt-5 border-end min-vh-100" style={{marginTop:'65px'}} >
                             <div className="d-flex align-items-center gap-2 mb-4">
-                                <img src={me} width="32" alt="allevents" />
+                                <img src={me} width="40" alt="allevents" />
                                 <a
                                     className={`nav-link ${viewMode === 'all' ? 'active' : ''}`}
                                     href="#"

@@ -17,7 +17,8 @@ import CollegeAdminProfile from "./pages/CollegeAdminProfile";
 import CollegeAdminEventView from "./pages/CollegeAdminEventView";
 import AddCollegeAdmin from "./pages/AddCollegeAdmin";
 import PastEvents from "./pages/PastEvents";
-import EventViewCA from "./pages/EventViewCA";
+import MyEventViewCA from "./pages/MyEventViewCA";
+import AllEventViewCA from "./pages/AllEventViewCA";
 
 function App() {
   return (
@@ -41,7 +42,8 @@ function App() {
         <Route path="/caeventview" element={<CollegeAdminEventView />} />
         <Route path="/addcollegeadmin" element={<AddCollegeAdmin />} />
         <Route path="/pastevents" element={<PastEvents />} />
-        <Route path="/eventviewca/:id" element={<EventViewCA />} />
+        <Route path="/myeventviewca/:id" element={<MyEventViewCA />} />
+        <Route path="/alleventviewca/:id" element={<AllEventViewCA />} />
       </Routes>
     </BrowserRouter>
   );

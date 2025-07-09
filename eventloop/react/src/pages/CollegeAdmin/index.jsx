@@ -9,12 +9,14 @@ import past from "../../assets2/past.svg";
 import { Button, Table, Form, Nav } from "react-bootstrap";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
- 
+import { Spinner } from "react-bootstrap";
+
+
 function Collegeadmin() {
   const navigate = useNavigate();
   const storedUserId = localStorage.getItem("user_id");
   const [userId, setUserId] = useState(storedUserId || "10");
- 
+
   const [viewMode, setViewMode] = useState("all");
   const [dashboardData, setDashboardData] = useState({
     total_events: 0,
@@ -29,21 +31,7 @@ function Collegeadmin() {
   const [selectedEvents, setSelectedEvents] = useState([]);
   const storedCollegeId = localStorage.getItem("college_id");
   const [collegeId, setCollegeId] = useState(storedCollegeId || "101");
- 
- 
-  const mockDashboardData = {
-    all: { total_events: 50, upcoming_events: 10, past_events: 40 },
-    my: { total_events: 30, upcoming_events: 5, past_events: 25 },
-  };
- 
-  const mockTableData = [
-    { event_id: 101, title: "Tech Talk", start_datetime: "2025-06-15", end_datetime: "2025-06-17", slots: 50 },
-    { event_id: 102, title: "Art Workshop", start_datetime: "2025-05-01", end_datetime: "2025-05-03", slots: 30 },
-    { event_id: 103, title: "AI Conference", start_datetime: "2025-07-10", end_datetime: "2025-07-12", slots: 100 },
-    { event_id: 104, title: "Photography Bootcamp", start_datetime: "2025-04-10", end_datetime: "2025-04-12", slots: 20 },
-    { event_id: 105, title: "Design Sprint", start_datetime: "2025-08-01", end_datetime: "2025-08-05", slots: 40 },
-  ];
- 
+
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true);
@@ -56,8 +44,8 @@ function Collegeadmin() {
             upcoming_events: summaryRes.data.upcoming_events,
             past_events: summaryRes.data.elapsed_events,
           });
- 
- 
+
+
           // 2. Fetch the event list based on active tab
           if (activeTab === "Upcoming") {
             const response = await axios.get(`http://127.0.0.1:5000/myeventupcoming/${userId}`);
@@ -74,8 +62,8 @@ function Collegeadmin() {
             upcoming_events: dashboardRes.data.upcoming_events,
             past_events: dashboardRes.data.past_events,
           });
- 
- 
+
+
           if (activeTab === "Upcoming") {
             const response = await axios.get(`http://127.0.0.1:5000/collegeadminviewupcomingevent/${collegeId}`);
             const data = (response.data.upcoming_events || []).map((event) => ({
@@ -95,7 +83,7 @@ function Collegeadmin() {
             setTableData(data);
           }
         }
- 
+
         setLoading(false);
       } catch (err) {
         console.error("Error fetching data:", err);
@@ -103,38 +91,54 @@ function Collegeadmin() {
         setLoading(false);
       }
     };
- 
+
     fetchData();
   }, [viewMode, activeTab, userId]);
- 
- 
- 
- 
+
+
+
+
   const handleSearch = (e) => setSearchTerm(e.target.value.toLowerCase());
   const handleAddEvent = () => navigate("/eventcreate");
- 
+
   const filteredEvents = tableData.filter((event) =>
     event.title.toLowerCase().includes(searchTerm)
   );
- 
+
   const handleCheckboxChange = (eventId) => {
     setSelectedEvents((prev) =>
       prev.includes(eventId) ? prev.filter((id) => id !== eventId) : [...prev, eventId]
     );
   };
- 
+
   const handleSelectAll = () => {
     const allIds = filteredEvents.map((e) => e.event_id);
     const isAllSelected = allIds.every((id) => selectedEvents.includes(id));
     setSelectedEvents(isAllSelected ? [] : allIds);
   };
- 
-  const handleBulkDelete = () => {
-    const updated = tableData.filter((event) => !selectedEvents.includes(event.event_id));
-    setTableData(updated);
-    setSelectedEvents([]);
+
+  const handleBulkDelete = async () => {
+    const confirmDelete = window.confirm("Are you sure you want to delete the selected events?");
+    if (!confirmDelete) return;
+
+    try {
+      for (const eventId of selectedEvents) {
+        await axios.delete(`http://127.0.0.1:5000/admindeleteevents/${eventId}`);
+      }
+
+      // Update UI after deletion
+      const updated = tableData.filter((event) => !selectedEvents.includes(event.event_id));
+      setTableData(updated);
+      setSelectedEvents([]);
+
+      alert("Selected events deleted successfully.");
+    } catch (error) {
+      console.error("Bulk delete failed:", error);
+      alert("Failed to delete some events.");
+    }
   };
- 
+
+
   return (
     <>
       <Navbar showsearch={false} greeting="Hello College Name!" />
@@ -153,9 +157,9 @@ function Collegeadmin() {
               <Card count={dashboardData.total_events} label="Total Events" icon={total} />
               <Card count={dashboardData.upcoming_events} label="Upcoming Events" icon={upcoming} />
               <Card count={dashboardData.past_events} label="Elapsed Events" icon={past} />
- 
+
             </div>
- 
+
             <div className="row mt-4">
               <div className="col-12">
                 <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
@@ -167,84 +171,113 @@ function Collegeadmin() {
                       <Nav.Link eventKey="Elapsed">Elapsed Events</Nav.Link>
                     </Nav.Item>
                   </Nav>
-                  <div className="custom-search-container d-flex align-items-center gap-2">
+                  <div className="d-flex justify-content-between align-items-center gap-3">
                     <Form.Control
                       type="text"
                       placeholder="Search"
                       value={searchTerm}
                       onChange={handleSearch}
+                      style={{ minWidth: "225px", border: "1px solid #ced4da", borderRadius: "8px" }}  // optional: control search width
                     />
-                    <Button className="add-btn" onClick={handleAddEvent}>
-                      <i className="bi bi-plus-lg me-1"></i>Add Event
+
+                    <Button
+                      className="add-btn d-flex align-items-center"
+                      onClick={handleAddEvent}
+                      style={{
+                        minWidth: "125px",
+                        padding: "8px 16px",
+                        marginTop: "-4px",
+                        color: "black"
+                      }}
+                    >
+                      <i className="bi bi-plus-lg"></i>
+                      <span>Add Event</span>
                     </Button>
                   </div>
+
                 </div>
- 
+
                 {viewMode === "my" && selectedEvents.length > 0 && (
                   <Button variant="danger" className="mb-2" onClick={handleBulkDelete}>
                     Delete Selected
                   </Button>
                 )}
- 
-                <div className="table-responsive">
-                  <Table hover bordered size="sm" className="mt-3">
-                    <thead className="table-light">
-                      <tr >
-                        {viewMode === "my" && (
-                          <th>
-                            <Form.Check
-                              type="checkbox"
-                              checked={
-                                filteredEvents.length > 0 &&
-                                selectedEvents.length === filteredEvents.length
-                              }
-                              onChange={handleSelectAll}
-                            />
-                          </th>
-                        )}
-                        <th>Event ID</th>
-                        <th>Title</th>
-                        <th>Start Date</th>
-                        <th>End Date</th>
-                        <th>Slots</th>
-                        {viewMode === "my" && <th>Actions</th>}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredEvents.length > 0 ? (
-                        filteredEvents.map((event) => (
-                          <tr key={event.event_id} onClick={()=>{if(viewMode === "my") navigate(`/eventviewca/${event.event_id}`)}}>
-                            {viewMode === "my" && (
-                              <td>
-                                <Form.Check
-                                  type="checkbox"
-                                  checked={selectedEvents.includes(event.event_id)}
-                                  onChange={() => handleCheckboxChange(event.event_id)}
-                                />
-                              </td>
-                            )}
-                            <td>{event.event_id}</td>
-                            <td>{event.title}</td>
-                            <td>{event.start_datetime}</td>
-                            <td>{event.end_datetime}</td>
-                            <td>{event.slots}</td>
-                            {viewMode === "my" && (
-                              <td className="text-center">
-                                <i className="bi bi-pencil-square text-primary me-2" role="button" title="Edit"></i>
-                                <i className="bi bi-trash text-danger" role="button" title="Delete"></i>
-                              </td>
-                            )}
-                          </tr>
-                        ))
-                      ) : (
-                        <tr>
-                          <td colSpan={viewMode === "my" ? 7 : 6} className="text-center text-muted">
-                            No events found.
-                          </td>
+
+                <div className="table-responsive mt-3">
+                  {loading ? (
+                    <div className="text-center my-4">
+                      <Spinner animation="border" variant="primary" />
+                      <div>Loading events...</div>
+                    </div>
+                  ) : (
+                    <Table hover bordered size="sm" className="mt-3">
+                      <thead className="table-light">
+                        <tr >
+                          {viewMode === "my" && (
+                            <th>
+                              <Form.Check
+                                type="checkbox"
+                                checked={
+                                  filteredEvents.length > 0 &&
+                                  selectedEvents.length === filteredEvents.length
+                                }
+                                onChange={handleSelectAll}
+                              />
+                            </th>
+                          )}
+                          <th>Event ID</th>
+                          <th>Title</th>
+                          <th>Start Date</th>
+                          <th>End Date</th>
+                          <th>Slots</th>
+                          {viewMode === "my" && <th>Actions</th>}
                         </tr>
-                      )}
-                    </tbody>
-                  </Table>
+                      </thead>
+                      <tbody>
+                        {filteredEvents.length > 0 ? (
+                          filteredEvents.map((event) => (
+                            <tr key={event.event_id}
+                              onClick={() => {
+                                if (viewMode !== "my") {
+                                  navigate(`/AllEventViewCA/${event.event_id}`);
+                                }
+                              }}
+                              style={{ cursor: viewMode !== "my" ? "pointer" : "default" }}>
+                              {viewMode === "my" && (
+                                <td>
+                                  <Form.Check
+                                    type="checkbox"
+                                    checked={selectedEvents.includes(event.event_id)}
+                                    onChange={() => handleCheckboxChange(event.event_id)}
+                                  />
+                                </td>
+                              )}
+                              <td>{event.event_id}</td>
+                              <td>{event.title}</td>
+                              <td>{event.start_datetime}</td>
+                              <td>{event.end_datetime}</td>
+                              <td>{event.slots}</td>
+                              {viewMode === "my" && (
+                                <td className="text-center">
+                                  <i className="bi bi-pencil-square text-primary me-3"
+                                    role="button"
+                                    title="Edit"
+                                    onClick={() => { if (viewMode === "my") navigate(`/myeventviewca/${event.event_id}`) }}></i>
+                                  <i className="bi bi-trash text-danger" role="button" title="Delete"></i>
+                                </td>
+                              )}
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan={viewMode === "my" ? 7 : 6} className="text-center text-muted">
+                              No events found.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </Table>
+                  )}
                 </div>
               </div>
             </div>
@@ -254,5 +287,5 @@ function Collegeadmin() {
     </>
   );
 }
- 
+
 export default Collegeadmin;
