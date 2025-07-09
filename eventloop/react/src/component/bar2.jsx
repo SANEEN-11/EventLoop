@@ -15,7 +15,7 @@ export default function BarGraphChart() {
 
   useEffect(() => {
     axios
-      .get("http://localhost:5000/collegeeventbargraph")
+      .get("http://localhost:5000/collegeeventcountgraph")
       .then((res) => {
         setData(res.data);
       })

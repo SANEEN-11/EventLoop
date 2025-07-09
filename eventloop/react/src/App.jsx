@@ -1,4 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 import Login from "./pages/Login";
 import UserOrCollege from "./pages/UserOrCollege";
 import UserSignup from "./pages/UserSignup";
@@ -45,6 +47,7 @@ function App() {
         <Route path="/myeventviewca/:id" element={<MyEventViewCA />} />
         <Route path="/alleventviewca/:id" element={<AllEventViewCA />} />
       </Routes>
+            <ToastContainer position="top-right" autoClose={3000} />
     </BrowserRouter>
   );
 }

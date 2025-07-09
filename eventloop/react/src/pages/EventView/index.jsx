@@ -24,7 +24,7 @@ function EventView() {
  
   const fetchEventDetails = async () => {
     try {
-      const response = await axios.get(`http://192.168.30.202:5000/listeventdetails/${id}`);
+      const response = await axios.get(`http://127.0.0.1:5000/listeventdetails/${id}`);
       setEventData(response.data);
     } catch (error) {
       console.error("Error fetching event details:", error);
@@ -37,7 +37,7 @@ function EventView() {
     if (!studentId) return;
  
     try {
-      const res = await axios.post("http://192.168.30.202:5000/checkregistration", {
+      const res = await axios.post("http://127.0.0.1:5000/checkregistration", {
         student_id: parseInt(studentId),
         event_id: parseInt(id),
       });
@@ -87,7 +87,7 @@ function EventView() {
     setIsLoading(true);
  
     try {
-      const response = await axios.post(`http://192.168.30.202:5000/unregevents`, {
+      const response = await axios.post(`http://127.0.0.1:5000/unregevents`, {
         student_id: parseInt(studentId),
         event_id: parseInt(id),
       });

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import "./style.css";
 import Navbar from "../../component/Navbar";
- 
+import { useNavigate } from "react-router-dom";
+
 const Create = () => {
   const [tagsVisible, setTagsVisible] = useState(true);
   const [selectedTags, setSelectedTags] = useState([]);
@@ -15,24 +16,26 @@ const Create = () => {
   const [description, setDescription] = useState("");
   const [poster, setPoster] = useState(null);
   const [slots, setSlots] = useState(100);
- 
+  const [zoom, setZoom] = useState(1);
+  const navigate = useNavigate();
+
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   const minDate = tomorrow.toISOString().split("T")[0];
- 
+
   const tags = [
     "debate", "workshop", "conference", "seminar", "networking",
     "training", "meetup", "webinar", "exhibition", "competition",
   ];
- 
+
   const toggleTagsVisibility = () => setTagsVisible(!tagsVisible);
- 
+
   const selectTag = (tag) => {
     setSelectedTags((prev) =>
       prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
     );
   };
- 
+
   const handlePosterUpload = (e) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
@@ -42,7 +45,7 @@ const Create = () => {
       reader.readAsDataURL(file);
     }
   };
- 
+
   const formatTime = (value, setter) => {
     const cleaned = value.replace(/\D/g, "");
     if (cleaned.length >= 2) {
@@ -56,7 +59,7 @@ const Create = () => {
       setter(cleaned);
     }
   };
- 
+
   const convertTo24Hr = (time, ampm) => {
     const [hours, minutes] = time.split(":");
     let hr = parseInt(hours);
@@ -65,25 +68,25 @@ const Create = () => {
     if (ampm === "AM" && hr === 12) hr = 0;
     return `${String(hr).padStart(2, "0")}:${min.padStart(2, "0")}:00`;
   };
- 
+
   const handleSubmit = async () => {
     const nameRegex = /^[A-Za-z0-9][A-Za-z0-9\s]*$/;
- 
+
     if (!eventName.trim()) {
       alert("Event name cannot be empty or just spaces!");
       return;
     }
- 
+
     if (!nameRegex.test(eventName.trim())) {
       alert("Event name must start with a letter or number and contain only letters, numbers, and spaces.");
       return;
     }
- 
+
     if (!startDate || !startTime || !description) {
       alert("Please fill in all required fields!");
       return;
     }
- 
+
     try {
       const start = new Date(
         `${startDate}T${convertTo24Hr(startTime, startAmPm)}`
@@ -91,7 +94,7 @@ const Create = () => {
       const end = endDate
         ? new Date(`${endDate}T${convertTo24Hr(endTime, endAmPm)}`)
         : null;
- 
+
       const payload = {
         title: eventName,
         start_datetime: start.toISOString(),
@@ -103,13 +106,13 @@ const Create = () => {
         created_by: 1,
         college_id: 101,
       };
- 
-      const response = await fetch("http://127.0.0.1:5000/createevent", {
+
+      const response = await fetch("http://127.0.0.1:5000/collegeadmincreateevent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
- 
+
       const result = await response.json();
       if (response.ok) {
         alert(`Event created successfully! Event ID: ${result.event_id}`);
@@ -121,7 +124,7 @@ const Create = () => {
       alert("Failed to create event.");
     }
   };
- 
+
   return (
     <>
       <Navbar />
@@ -129,7 +132,7 @@ const Create = () => {
         <section className="hero-section" style={{ paddingTop: "80px" }}>
           <h1 className="hero-title font-poppins">Create your Own Event</h1>
         </section>
- 
+
         <main className="main-container">
           <div className="form-container my-1">
             <div className="left-column offset-1">
@@ -150,7 +153,7 @@ const Create = () => {
                   }}
                 />
               </div>
- 
+
               <label className="form-label font-poppins">Set the Dates</label>
               <div className="form-group">
                 <input
@@ -161,7 +164,7 @@ const Create = () => {
                   min={minDate}
                 />
               </div>
- 
+
               <br />
               <div className="form-group">
                 <input
@@ -172,7 +175,7 @@ const Create = () => {
                   min={startDate || minDate}
                 />
               </div>
- 
+
               <div className="form-group">
                 <label className="form-label font-poppins">Event Timings?</label>
                 <div className="time-inputs">
@@ -194,9 +197,9 @@ const Create = () => {
                       <option value="PM">PM</option>
                     </select>
                   </div>
- 
+
                   <span className="time-separator font-poppins">—</span>
- 
+
                   <div className="time-group">
                     <input
                       type="text"
@@ -217,7 +220,7 @@ const Create = () => {
                   </div>
                 </div>
               </div>
- 
+
               <div className="form-group">
                 <label className="form-label font-poppins">Slots Available</label>
                 <input
@@ -229,7 +232,7 @@ const Create = () => {
                   min="1"
                 />
               </div>
- 
+
               <div className="form-group tags-section">
                 <div
                   className="tags-dropdown font-poppins"
@@ -252,38 +255,82 @@ const Create = () => {
                   ))}
                 </div>
               </div>
+
+             
             </div>
- 
-            <div className="right-column col-10 offset-1">
-              <div className="form-group poster-section">
-                <label className="form-label font-poppins">Event Poster</label>
-                <div
-                  className="poster-upload"
-                  onClick={() => document.getElementById("posterInput")?.click()}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => e.key === "Enter" && document.getElementById("posterInput")?.click()}
-                >
-                  {poster ? (
+
+            <div className="form-group poster-section">
+              <label className="form-label font-poppins">Event Poster</label>
+              <div
+                className="poster-upload"
+                style={{ 
+                  aspectRatio: "9/16",
+                  width: "200px",
+                  overflow: "hidden",
+                  position: "relative"
+                }}
+                onClick={() => document.getElementById("posterInput")?.click()}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => e.key === "Enter" && document.getElementById("posterInput")?.click()}
+              >
+                {poster ? (
+                  <div className="poster-preview-wrapper" style={{ width: "100%", height: "100%" }}>
                     <img
                       src={poster}
                       alt="Event Poster"
-                      className="w-full h-full object-cover rounded-md"
+                      className="poster-preview-image"
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        transform: `scale(${zoom})`,
+                        transformOrigin: "center center",
+                      }}
                     />
-                  ) : (
-                    <div className="upload-icon">🖼️</div>
-                  )}
-                </div>
-                <input
-                  type="file"
-                  id="posterInput"
-                  accept="image/*"
-                  style={{ display: "none" }}
-                  onChange={handlePosterUpload}
-                />
+                    <button
+                      className="remove-poster-button"
+                      style={{ position: "absolute", top: "10px", right: "10px" }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPoster(null);
+                        setZoom(1);
+                      }}
+                    >
+                      ×
+                    </button>
+                  </div>
+                ) : (
+                  <div className="upload-icon" style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    🖼️
+                  </div>
+                )}
+                
               </div>
- 
-              <div className="form-group">
+
+              <input
+                type="file"
+                id="posterInput"
+                accept="image/*"
+                style={{ display: "none" }}
+                onChange={handlePosterUpload}
+              />
+
+              {poster && (
+                <div className="form-group mt-3">
+                  <label className="form-label font-poppins">Zoom Poster</label>
+                  <input
+                    type="range"
+                    min="0.5"
+                    max="2"
+                    step="0.1"
+                    value={zoom}
+                    onChange={(e) => setZoom(e.target.value)}
+                    className="form-range"
+                  />
+                </div>
+              )}
+               <div className="form-group">
                 <label className="form-label font-poppins">Description</label>
                 <textarea
                   className="description-textarea font-poppins"
@@ -293,9 +340,16 @@ const Create = () => {
                 />
               </div>
             </div>
- 
+            
+
             <div className="form-actions">
-              <button className="btn btn-danger font-poppins">DELETE</button>
+              <button
+                className="btn btn-danger font-poppins"
+                onClick={() => navigate("/collegeadmin")}
+              >
+                DELETE
+              </button>
+
               <button className="btn btn-primary font-poppins" onClick={handleSubmit}>
                 CONFIRM
               </button>
@@ -306,5 +360,5 @@ const Create = () => {
     </>
   );
 };
- 
+
 export default Create;

@@ -86,10 +86,11 @@ class CollegeAdminListAPI(Resource):
         try:
             conn = psycopg2.connect(**DB_CONFIG)
             cursor = conn.cursor()
-
+ 
             cursor.execute("""
-                SELECT 
+                SELECT
                     u.user_id,
+                    ca.admin_id,
                     u.name,
                     u.email,
                     ca.phone,
@@ -101,24 +102,25 @@ class CollegeAdminListAPI(Resource):
                 JOIN college c ON ca.college_id = c.college_id
                 WHERE u.role = 'college_admin'
             """)
-            
+           
             admin_rows = cursor.fetchall()
-
+ 
             admins = [
                 {
                     "user_id": row[0],
-                    "name": row[1],
-                    "email": row[2],
-                    "phone": row[3],
-                    "college_id": row[4],
-                    "admin_status": row[5],
-                    "college_location": row[6]
+                    "admin_id": row[1],
+                    "name": row[2],
+                    "email": row[3],
+                    "phone": row[4],
+                    "college_id": row[5],
+                    "admin_status": row[6],
+                    "college_location": row[7]
                 } for row in admin_rows
             ]
-
+ 
             cursor.close()
             return {"college_admins": admins}, 200
-
+ 
         except Exception as e:
             return {"error": str(e)}, 500
 

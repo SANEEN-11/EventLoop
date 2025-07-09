@@ -11,7 +11,7 @@ function Search() {
  
   useEffect(() => {
     axios
-      .get("http://192.168.30.202:5000/viewevents")
+      .get("http://127.0.0.1:5000/viewevents")
       .then((response) => {
         if (response.data.events) {
           setEvents(response.data.events);
@@ -51,20 +51,7 @@ function Search() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
-              <button
-                type="button"
-                className="btn btn-link text-dark me-2"
-                title="Filter"
-              >
-                <i className="bi bi-funnel"></i>
-              </button>
-              <button
-                type="button"
-                className="btn btn-link text-dark me-2"
-                title="Location"
-              >
-                <i className="bi bi-geo-alt"></i>
-              </button>
+
               <button className="btn btn-warning rounded-circle" type="submit">
                 <i className="bi bi-search"></i>
               </button>
