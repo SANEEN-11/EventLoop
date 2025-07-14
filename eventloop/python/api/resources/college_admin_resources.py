@@ -437,7 +437,7 @@ class MyEventUpcomingAPI(Resource):
             cursor.execute("""
                 SELECT event_id, title, start_datetime, end_datetime, slots
                 FROM event
-                WHERE created_by = %s AND start_datetime > NOW()
+                WHERE created_by = %s AND start_datetime > NOW() AND status = 'active'
                 ORDER BY start_datetime
             """, (admin_id,))
 
